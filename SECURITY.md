@@ -24,9 +24,13 @@ penetration test has been done.
 - The web CSP allows inline scripts, which Next.js needs without nonces. It is a weaker defence against injection.
 - Uploaded files are not scanned for malware.
 - No multi-factor authentication or passkeys.
-- GitHub sign-in (optional) uses `state` and PKCE in a ten-minute HttpOnly cookie and accepts only a verified
-  primary email. Signing in to an address whose account was never confirmed discards that account's password and
-  sessions, so whoever registered it first keeps no access. The GitHub access token is not stored.
+- GitHub and Google sign-in (both optional) use `state` and PKCE in a ten-minute HttpOnly cookie and accept only a verified
+  email. Signing in to an address whose account was never confirmed discards that account's password and
+  sessions, so whoever registered it first keeps no access. Provider access tokens are not stored. A connection can be removed in account
+  settings.
+- Browser push accepts subscriptions only for the Google, Mozilla, Microsoft and Apple push services, so the
+  server cannot be made to call arbitrary addresses. A subscription ends with the session that created it. The
+  notification title, which can include a task title, passes through that service encrypted.
 - Rate limits are in memory and reset on restart. Behind a shared proxy, someone could temporarily lock a known
   account out from the same address.
 - GitHub webhook secrets are encrypted with `ENCRYPTION_KEY`; changing the key makes them unreadable.

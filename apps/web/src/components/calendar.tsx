@@ -54,7 +54,9 @@ export default function Calendar({
         editable={editable}
         height="auto"
         firstDay={1}
-        buttonText={{ today: "Today", month: "Month", week: "Week" }}
+        // Words rather than icon glyphs, which screen readers cannot name.
+        buttonIcons={false}
+        buttonText={{ prev: "Previous", next: "Next", today: "Today", month: "Month", week: "Week" }}
         dayMaxEvents={4}
         eventClick={(info) => !info.event.id.startsWith("m:") && open(info.event.id)}
         eventDrop={(info) => {

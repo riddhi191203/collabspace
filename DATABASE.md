@@ -8,6 +8,9 @@ PostgreSQL through Prisma 7. The schema is `packages/database/prisma/schema.pris
 erDiagram
   User ||--o{ Session : has
   User ||--o{ OAuthAccount : "signs in with"
+  Session ||--o{ PushSubscription : "notifies"
+  Workspace ||--o{ ProjectTemplate : saves
+  Project ||--o{ CustomField : defines
   User ||--o{ Membership : has
   Workspace ||--o{ Membership : has
   Workspace ||--o{ Invitation : issues

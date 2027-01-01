@@ -214,11 +214,11 @@ function Sidebar({ ws, collapsed }: { ws: string; collapsed: boolean }) {
       <Menu
         align="start"
         trigger={
-          <button
-            className="mb-2 flex items-center gap-2 rounded-md p-1.5 hover:bg-sunken"
-            aria-label="Switch workspace"
-          >
+          <button className="mb-2 flex items-center gap-2 rounded-md p-1.5 hover:bg-sunken">
+            <span className="sr-only">Switch workspace: </span>
+            {collapsed && <span className="sr-only">{workspace.name}</span>}
             <span
+              aria-hidden
               className="flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
               style={{ background: workspace.accent }}
             >

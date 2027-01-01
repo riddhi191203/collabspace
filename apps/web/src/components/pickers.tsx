@@ -59,7 +59,8 @@ export function MultiPicker({
   return (
     <D.Popover.Root>
       <D.Popover.Trigger asChild>
-        <button className="input row text-left" disabled={disabled} aria-label={label}>
+        <button className="input row text-left" disabled={disabled}>
+          <span className="sr-only">{label}: </span>
           {children}
         </button>
       </D.Popover.Trigger>

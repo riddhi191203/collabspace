@@ -1,7 +1,8 @@
 # CollabSpace
 
 **Plan. Collaborate. Deliver.** A multi-tenant, real-time project workspace: boards, timelines, documents,
-messages and automations that update live. No AI features and no paid service required.
+messages and automations that update live, with custom fields, saved templates, browser notifications and
+sign-in with GitHub or Google. No AI features and no paid service required.
 
 **[Live demo](https://collabspace-topaz.vercel.app/login)**: sign in as `priya@demo.collabspace.local` with
 password `test@123`. It runs on free hosting, so the first load can take about a minute. The data is sample data
@@ -57,8 +58,7 @@ Recharts, Tiptap, Yjs, Dexie; Express 5, Prisma 7, PostgreSQL, Socket.IO, Hocusp
 
 ## Limitations
 
-Single API instance; GitHub is the only external sign-in; no custom fields or web push; offline covers tasks only; not
-load-tested and not formally audited. See [ROADMAP.md](ROADMAP.md).
+Single API instance; offline covers tasks only; the board draws every card; not load-tested and not formally audited. See [ROADMAP.md](ROADMAP.md).
 
 ## Talking points for interviews
 

@@ -7,7 +7,7 @@ import { drain, app, db, join, makeProject, makeTask, makeWorkspace, resetDataba
 const send = vi.hoisted(() => vi.fn());
 vi.mock("../../apps/api/node_modules/web-push", async (original) => {
   const real = (await original<{ default: object }>()).default;
-  return { default: { ...real, sendNotification: send }, WebPushError: class extends Error {} };
+  return { default: { ...real, sendNotification: send } };
 });
 
 beforeEach(resetDatabase);

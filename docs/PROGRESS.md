@@ -22,4 +22,6 @@ Phases 0 to 7 are implemented. Phase 8 (release) is partial.
 | Reproducible local setup            | Steps in README; not tried on a clean machine               |                                       |
 | No mandatory paid service           | Met                                                         | FREE_TIER.md                          |
 
-CI passed on GitHub Actions for commit `13a80aa`. Deployed as a demo (Vercel, Render, Neon); sign-in, navigation, documents and live updates checked there. Open: Docker images unbuilt. Gaps are listed in ROADMAP.md.
+Since then: Google and GitHub sign-in, custom fields, saved templates, project files, browser push and a virtualised
+task list were added; Docker images build and run; accessibility, browser and performance results are in
+TESTING.md. Gaps are listed in ROADMAP.md.

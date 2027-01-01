@@ -47,7 +47,7 @@ const SECTIONS: [string, [string, string][]][] = [
 export default function Documentation() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-8">
-      <Link href="/" aria-label="Home">
+      <Link href="/" aria-label="CollabSpace home">
         <Logo />
       </Link>
       <h1 className="mt-8 font-display text-4xl font-bold tracking-tight">Using CollabSpace</h1>

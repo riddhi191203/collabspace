@@ -17,6 +17,13 @@ Workspace routes are prefixed `/w/:workspaceId`.
 | GET    | `/auth/providers`                                                   |
 | GET    | `/auth/github`                                                      |
 | GET    | `/auth/github/callback`                                             |
+| GET    | `/auth/google`                                                      |
+| GET    | `/auth/google/callback`                                             |
+| GET    | `/auth/identities`                                                  |
+| DELETE | `/auth/identities/:provider`                                        |
+| GET    | `/auth/push`                                                        |
+| POST   | `/auth/push`                                                        |
+| DELETE | `/auth/push`                                                        |
 | POST   | `/auth/register`                                                    |
 | POST   | `/auth/verify-email`                                                |
 | POST   | `/auth/resend-verification`                                         |
@@ -63,6 +70,12 @@ Workspace routes are prefixed `/w/:workspaceId`.
 | PATCH  | `/w/:workspaceId/projects/:projectId/milestones/:milestoneId`       |
 | DELETE | `/w/:workspaceId/projects/:projectId/milestones/:milestoneId`       |
 | GET    | `/w/:workspaceId/labels`                                            |
+| POST   | `/w/:workspaceId/projects/:projectId/fields`                        |
+| DELETE | `/w/:workspaceId/projects/:projectId/fields/:fieldId`               |
+| GET    | `/w/:workspaceId/projects/:projectId/files`                         |
+| GET    | `/w/:workspaceId/templates`                                         |
+| POST   | `/w/:workspaceId/projects/:projectId/template`                      |
+| DELETE | `/w/:workspaceId/templates/:templateId`                             |
 | POST   | `/w/:workspaceId/labels`                                            |
 | GET    | `/w/:workspaceId/tasks`                                             |
 | POST   | `/w/:workspaceId/projects/:projectId/tasks`                         |

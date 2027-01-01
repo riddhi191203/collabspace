@@ -78,7 +78,22 @@ Then set `APP_URL` on the API to the final web URL and redeploy it.
 The button appears only when both are set. An OAuth app has one callback URL, so use a second app for local
 development (`http://localhost:3000/api/v1/auth/github/callback`).
 
-## 7. Check
+## 7. Google sign-in (optional)
+
+1. In [Google Cloud Console](https://console.cloud.google.com), create a project (no billing account needed).
+2. **Google Auth Platform → Branding**: app name and support email. **Audience**: External, then **Publish app**,
+   or only listed test users can sign in.
+3. **Clients → Create client → Web application**. Authorised redirect URI:
+   `<web URL>/api/v1/auth/google/callback`.
+4. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the API and redeploy it.
+
+## 8. Browser push (optional)
+
+Run `pnpm push-keys` once and set the two values as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` on the API. Keep
+them: a new pair silently breaks existing subscriptions. People turn notifications on per device under
+**Settings → Account**. On iPhone and iPad this needs the site added to the Home Screen.
+
+## 9. Check
 
 Register, confirm the email, create a project, open it in two browsers and move a card. Upload a file.
 

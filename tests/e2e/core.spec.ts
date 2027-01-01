@@ -38,7 +38,7 @@ test("signed-out visitors are sent to sign in, and bad credentials are refused",
   await page.getByLabel("Email").fill("nobody@example.test");
   await page.getByLabel("Password", { exact: true }).fill("wrong-password-1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "incorrect" })).toBeVisible();
 });
 
 test.describe("on a phone", () => {

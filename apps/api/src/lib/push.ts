@@ -1,4 +1,4 @@
-import webpush, { WebPushError } from "web-push";
+import webpush from "web-push";
 import { db, log } from "./core";
 import { env } from "./env";
 
@@ -39,7 +39,7 @@ export async function sendPush(userId: string, message: { title: string; link: s
           },
         );
       } catch (e) {
-        const status = e instanceof WebPushError ? e.statusCode : 0;
+        const status = e instanceof webpush.WebPushError ? e.statusCode : 0;
         // Gone: the browser unsubscribed.
         if (status === 404 || status === 410) await db.pushSubscription.deleteMany({ where: { id: s.id } });
         else log.warn({ status }, "push delivery failed");

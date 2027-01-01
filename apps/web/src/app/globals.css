@@ -6,7 +6,7 @@
   --sunken: #eceef2;
   --ink: #151821;
   --muted: #565d6e;
-  --faint: #737a8c;
+  --faint: #626979;
   --line: #e1e4ea;
   --line-strong: #cbd0da;
   --accent: #2745d6;
@@ -61,9 +61,9 @@
   --color-warn-soft: var(--warn-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Inter Variable", sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 @layer base {
@@ -313,6 +313,13 @@
 }
 .fc-event {
   cursor: pointer;
+}
+/* Other months stay quieter than this one, but readable. */
+.fc .fc-day-other .fc-daygrid-day-top {
+  opacity: 1;
+}
+.fc .fc-day-other .fc-daygrid-day-number {
+  color: var(--faint);
 }
 .react-flow {
   --xy-background-color: var(--bg);

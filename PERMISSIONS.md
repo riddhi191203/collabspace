@@ -9,6 +9,7 @@ Source of truth: `packages/shared/src/permissions.ts`, enforced on the server.
 | View workspace                                  |   ✓   |   ✓   |   ✓    |          ✓           |
 | View members                                    |   ✓   |   ✓   |   ✓    | shared projects only |
 | Create projects, documents, channels            |   ✓   |   ✓   |   ✓    |                      |
+| Use and save project templates                  |   ✓   |   ✓   |   ✓    |                      |
 | View activity                                   |   ✓   |   ✓   |   ✓    |                      |
 | Update settings, invite and manage members      |   ✓   |   ✓   |        |                      |
 | Analytics, automations, integrations, audit log |   ✓   |   ✓   |        |                      |

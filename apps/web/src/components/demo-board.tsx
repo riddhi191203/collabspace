@@ -121,7 +121,6 @@ export function DemoBoard() {
                     draggable
                     onDragStart={() => (dragged.current = c.id)}
                     onClick={() => move(c.id, (c.col + 1) % 3)}
-                    aria-label={`${c.title}, in ${name}. Press to move to ${COLUMNS[(c.col + 1) % 3]}`}
                     className="anim-pop mb-1.5 block w-full cursor-grab rounded-md border border-line bg-surface p-2 text-left active:cursor-grabbing"
                   >
                     <span className="row justify-between">
@@ -129,6 +128,9 @@ export function DemoBoard() {
                       <span className="size-3.5 rounded-full" style={{ background: c.who }} />
                     </span>
                     <span className="mt-0.5 block text-xs leading-snug font-medium">{c.title}</span>
+                    <span className="sr-only">
+                      In {name}. Press to move to {COLUMNS[(c.col + 1) % 3]}
+                    </span>
                   </button>
                 ))}
             </div>
@@ -153,8 +155,8 @@ export function DemoBoard() {
           </span>
         ))}
       </div>
-      <figcaption className="mt-2 text-xs text-muted" role="status">
-        {log}
+      <figcaption className="mt-2 text-xs text-muted">
+        <span role="status">{log}</span>
       </figcaption>
     </figure>
   );
