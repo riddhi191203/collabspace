@@ -1,0 +1,49 @@
+{
+  "name": "collabspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.20.0",
+  "scripts": {
+    "init-env": "node scripts/setup.mjs",
+    "db:start": "tsx scripts/db.ts",
+    "db:generate": "pnpm --filter @collabspace/database generate",
+    "db:migrate": "pnpm --filter @collabspace/database migrate:deploy",
+    "db:seed": "pnpm --filter @collabspace/database seed",
+    "db:reset": "pnpm --filter @collabspace/database reset",
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm db:generate && pnpm --filter \"./apps/*\" build",
+    "start": "pnpm --parallel --filter \"./apps/*\" start",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@collabspace/shared": "workspace:*",
+    "@hocuspocus/provider": "4.11.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/supertest": "^7.2.1",
+    "@types/ws": "^8.18.2",
+    "embedded-postgres": "18.4.0-beta.17",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "pg": "8.23.1",
+    "prettier": "3.10.3",
+    "socket.io-client": "4.8.4",
+    "supertest": "7.3.2",
+    "tsx": "4.23.18",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "5.1.2",
+    "ws": "^8.23.4",
+    "yjs": "13.6.33"
+  }
+}

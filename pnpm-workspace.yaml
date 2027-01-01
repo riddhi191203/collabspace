@@ -1,0 +1,55 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+# Patched releases of two Prisma CLI dependencies (GHSA-7589-6fvf-x4pw, GHSA-f763-mv98-7rv9).
+overrides:
+  effect: 3.22.1
+  mysql2: 3.27.0
+allowBuilds:
+  "@prisma/engines": true
+  prisma: true
+  argon2: true
+  esbuild: true
+  sharp: true
+  "@scarf/scarf": false
+  unrs-resolver: true
+  "@embedded-postgres/windows-x64": true
+  "@embedded-postgres/linux-x64": true
+  "@embedded-postgres/linux-arm64": true
+  "@embedded-postgres/darwin-arm64": true
+  "@embedded-postgres/darwin-x64": true
+minimumReleaseAgeExclude:
+  - "@tiptap/core@3.35.4"
+  - "@tiptap/extension-blockquote@3.35.4"
+  - "@tiptap/extension-bold@3.35.4"
+  - "@tiptap/extension-bubble-menu@3.35.4"
+  - "@tiptap/extension-bullet-list@3.35.4"
+  - "@tiptap/extension-code-block@3.35.4"
+  - "@tiptap/extension-code@3.35.4"
+  - "@tiptap/extension-collaboration-caret@3.35.4"
+  - "@tiptap/extension-collaboration@3.35.4"
+  - "@tiptap/extension-document@3.35.4"
+  - "@tiptap/extension-dropcursor@3.35.4"
+  - "@tiptap/extension-floating-menu@3.35.4"
+  - "@tiptap/extension-gapcursor@3.35.4"
+  - "@tiptap/extension-hard-break@3.35.4"
+  - "@tiptap/extension-heading@3.35.4"
+  - "@tiptap/extension-horizontal-rule@3.35.4"
+  - "@tiptap/extension-image@3.35.4"
+  - "@tiptap/extension-italic@3.35.4"
+  - "@tiptap/extension-link@3.35.4"
+  - "@tiptap/extension-list-item@3.35.4"
+  - "@tiptap/extension-list-keymap@3.35.4"
+  - "@tiptap/extension-list@3.35.4"
+  - "@tiptap/extension-ordered-list@3.35.4"
+  - "@tiptap/extension-paragraph@3.35.4"
+  - "@tiptap/extension-strike@3.35.4"
+  - "@tiptap/extension-table@3.35.4"
+  - "@tiptap/extension-text@3.35.4"
+  - "@tiptap/extension-underline@3.35.4"
+  - "@tiptap/extensions@3.35.4"
+  - "@tiptap/markdown@3.35.4"
+  - "@tiptap/pm@3.35.4"
+  - "@tiptap/react@3.35.4"
+  - "@tiptap/starter-kit@3.35.4"
+  - react-hook-form@7.95.0

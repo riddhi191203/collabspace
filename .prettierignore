@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+.next
+dist
+generated
+.data
+uploads
+next-env.d.ts
+test-results
+playwright-report
+.playwright-mcp

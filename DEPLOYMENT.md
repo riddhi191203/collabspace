@@ -1,0 +1,75 @@
+# Deployment
+
+Nothing has been deployed. These steps are untested against the live providers. Read
+[FREE_TIER.md](FREE_TIER.md) first.
+
+```
+Browser ──HTTPS──> Web (Vercel) ──/api/* rewrite──> API (Render) ──> PostgreSQL (Neon)
+   └──────────────WSS, 60-second ticket──────────────┘          └──> Supabase Storage, Resend
+```
+
+## 1. Database (Neon)
+
+Create a project and copy the **direct** (not pooled) connection string with `sslmode=require`. Apply the schema
+from your machine:
+
+```bash
+DATABASE_URL="postgresql://..." pnpm db:migrate
+```
+
+Migrations only add or change schema when you run this. Back up before applying one to real data.
+
+## 2. Storage (Supabase)
+
+Create a project, then a **private** bucket named `collabspace`. Copy the project URL and the service-role key.
+The key bypasses all Supabase security rules: it belongs only in the API's environment.
+
+## 3. Email (Resend)
+
+Create an API key and verify a domain. Set `MAIL_FROM` to an address on it.
+
+## 4. API (Render web service)
+
+- Runtime: Docker, file `apps/api/Dockerfile`, context the repository root.
+- Health check path: `/health` (`/ready` also checks the database).
+- Environment:
+
+| Variable                                                       | Value                                                                      |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `NODE_ENV`                                                     | `production`                                                               |
+| `DATABASE_URL`                                                 | Neon connection string                                                     |
+| `SESSION_SECRET`                                               | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `ENCRYPTION_KEY`                                               | run the same command again                                                 |
+| `APP_URL`                                                      | the Vercel URL, no trailing slash                                          |
+| `TRUST_PROXY_HOPS`                                             | `1`                                                                        |
+| `MAIL_DRIVER`                                                  | `resend`                                                                   |
+| `RESEND_API_KEY`, `MAIL_FROM`                                  | from step 3                                                                |
+| `STORAGE_DRIVER`                                               | `supabase`                                                                 |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | from step 2                                                                |
+
+Run one instance only. Presence, socket rooms, collaborative documents and rate limits live in memory.
+
+## 5. Web (Vercel)
+
+Root directory `apps/web`, framework Next.js. Set these **before building**, because they are compiled in:
+
+| Variable                   | Value          |
+| -------------------------- | -------------- |
+| `API_INTERNAL_URL`         | the Render URL |
+| `NEXT_PUBLIC_REALTIME_URL` | the Render URL |
+
+Then set `APP_URL` on the API to the final web URL and redeploy it.
+
+## 6. Check
+
+Register, confirm the email, create a project, open it in two browsers and move a card. Upload a file.
+
+## Notes
+
+- Requests through the web rewrite may reach the API from shared proxy addresses. Login limits are keyed by
+  address and account for this reason.
+- Do not set `AUTO_VERIFY_EMAIL=true` in production; the API refuses to start.
+- To publish a demo, run `pnpm db:seed` with `ALLOW_DEMO_SEED=true` and your own `DEMO_PASSWORD`. Demo accounts
+  cannot send email, upload, invite or delete the workspace, but they can edit its content, so reseed regularly.
+- Rollback: redeploy the previous build. There are no down migrations, so restore the database from a Neon branch
+  or `pg_dump` if a migration must be undone.

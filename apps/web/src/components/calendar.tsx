@@ -1,0 +1,83 @@
+"use client";
+import dayGridPlugin from "@fullcalendar/daygrid";
+import interactionPlugin from "@fullcalendar/interaction";
+import FullCalendar from "@fullcalendar/react";
+import timeGridPlugin from "@fullcalendar/timegrid";
+import { addDays } from "@collabspace/shared";
+import { useTaskWrites } from "@/lib/queries";
+import type { Milestone, Task } from "@/lib/types";
+import { useOpenTask } from "./task-drawer";
+
+/** FullCalendar's end date is exclusive; task due dates are inclusive. */
+export default function Calendar({
+  tasks,
+  milestones = [],
+  colors,
+  editable,
+}: {
+  tasks: Task[];
+  milestones?: Milestone[];
+  colors?: Map<string, string>;
+  editable: boolean;
+}) {
+  const open = useOpenTask();
+  const writes = useTaskWrites();
+  const events = [
+    ...tasks
+      .filter((t) => t.dueDate)
+      .map((t) => ({
+        id: t.id,
+        title: `${t.key} ${t.title}`,
+        start: t.startDate ?? t.dueDate!,
+        end: addDays(t.dueDate!, 1),
+        allDay: true,
+        backgroundColor: t.category === "DONE" ? "#6b7280" : (colors?.get(t.projectId) ?? "#2745d6"),
+        borderColor: "transparent",
+      })),
+    ...milestones.map((m) => ({
+      id: `m:${m.id}`,
+      title: `◆ ${m.name}`,
+      start: m.dueDate,
+      allDay: true,
+      editable: false,
+      backgroundColor: "#a8326e",
+      borderColor: "transparent",
+    })),
+  ];
+  return (
+    <div className="p-3 sm:px-6">
+      <FullCalendar
+        plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+        initialView="dayGridMonth"
+        headerToolbar={{ left: "prev,next today", center: "title", right: "dayGridMonth,dayGridWeek" }}
+        events={events}
+        editable={editable}
+        height="auto"
+        firstDay={1}
+        buttonText={{ today: "Today", month: "Month", week: "Week" }}
+        dayMaxEvents={4}
+        eventClick={(info) => !info.event.id.startsWith("m:") && open(info.event.id)}
+        eventDrop={(info) => {
+          const task = tasks.find((t) => t.id === info.event.id);
+          if (!task || !info.delta) return info.revert();
+          const shift = info.delta.days + info.delta.months * 30;
+          void writes
+            .update(task, {
+              dueDate: addDays(task.dueDate!, shift),
+              ...(task.startDate ? { startDate: addDays(task.startDate, shift) } : {}),
+            })
+            .then((ok) => !ok && info.revert());
+        }}
+        eventResize={(info) => {
+          const task = tasks.find((t) => t.id === info.event.id);
+          const end = info.event.endStr;
+          if (task && end)
+            void writes.update(task, {
+              startDate: info.event.startStr.slice(0, 10),
+              dueDate: addDays(end.slice(0, 10), -1),
+            });
+        }}
+      />
+    </div>
+  );
+}
