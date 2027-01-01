@@ -1,5 +1,5 @@
 import { Prisma, type Tx } from "@collabspace/database";
-import { addInterval, toDay, type TaskPatch } from "@collabspace/shared";
+import { addInterval, toDay, type FieldValue, type TaskPatch } from "@collabspace/shared";
 import { projectAudience } from "../lib/access";
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { activity, emit } from "../lib/events";
@@ -48,6 +48,7 @@ export function toTaskDto(t: TaskRow) {
     milestoneId: t.milestoneId,
     parentId: t.parentId,
     recurrence: t.recurrence,
+    fields: t.fields as Record<string, FieldValue>,
     version: t.version,
     completedAt: t.completedAt,
     createdAt: t.createdAt,
@@ -95,11 +96,25 @@ async function snapshot(tx: Tx, taskId: string, authorId: string | null, reason?
     sprintId: t.sprintId,
     milestoneId: t.milestoneId,
     parentId: t.parentId,
+    fields: t.fields,
   };
   await tx.taskVersion.create({ data: { taskId, version, authorId, reason, snapshot: data } });
   // Bounded history to respect free-tier storage.
   await tx.taskVersion.deleteMany({ where: { taskId, version: { lte: version - 50 } } });
 }
+
+function fits(field: { type: string; options: string[] }, value: FieldValue) {
+  if (field.type === "NUMBER") return typeof value === "number" && Number.isFinite(value);
+  if (field.type === "CHECKBOX") return typeof value === "boolean";
+  if (typeof value !== "string") return false;
+  if (field.type === "SELECT") return field.options.includes(value);
+  if (field.type === "DATE") return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  return true;
+}
+
+/** Applies a partial change to stored field values; null removes one. */
+const mergeFields = (current: Record<string, FieldValue>, patch: Record<string, FieldValue | null>) =>
+  Object.fromEntries(Object.entries({ ...current, ...patch }).filter((e): e is [string, FieldValue] => e[1] !== null));
 
 /** Every referenced id must belong to this workspace and project. */
 async function checkRefs(
@@ -124,6 +139,14 @@ async function checkRefs(
     throw badRequest("That sprint is not open in this project");
   if (patch.milestoneId && !(await tx.milestone.findFirst({ where: { id: patch.milestoneId, projectId } })))
     throw badRequest("That milestone does not belong to this project");
+  if (patch.fields) {
+    const defined = new Map((await tx.customField.findMany({ where: { projectId } })).map((f) => [f.id, f]));
+    for (const [key, value] of Object.entries(patch.fields)) {
+      const field = defined.get(key);
+      if (!field) throw badRequest("That field does not belong to this project");
+      if (value !== null && !fits(field, value)) throw badRequest(`“${value}” is not a valid ${field.name}`);
+    }
+  }
   if (patch.parentId) {
     // Walk up from the proposed parent: meeting ourselves means a cycle.
     let cursor: string | null = patch.parentId;
@@ -156,11 +179,21 @@ export async function createTask(tx: Tx, { workspaceId, projectId, actorId, inpu
     ? await tx.status.findUniqueOrThrow({ where: { id: input.statusId } })
     : await tx.status.findFirstOrThrow({ where: { projectId }, orderBy: { position: "asc" } });
   const last = await tx.task.aggregate({ where: { statusId: status.id }, _max: { position: true } });
-  const { assigneeIds = [], labelIds = [], startDate, dueDate, recurrence, statusId: _ignored, ...rest } = input;
+  const {
+    assigneeIds = [],
+    labelIds = [],
+    startDate,
+    dueDate,
+    recurrence,
+    fields,
+    statusId: _ignored,
+    ...rest
+  } = input;
   const task = await tx.task.create({
     data: {
       ...rest,
       recurrence: recurrence ?? undefined,
+      fields: mergeFields({}, fields ?? {}),
       workspaceId,
       projectId,
       creatorId: actorId,
@@ -217,6 +250,7 @@ const COMPARED = [
   "parentId",
   "assigneeIds",
   "labelIds",
+  "fields",
 ] as const;
 
 export interface UpdateArgs {
@@ -240,7 +274,7 @@ export async function updateTask(tx: Tx, { workspaceId, taskId, actorId, patch, 
   });
   if (!existing) throw notFound("Task");
   const before = toTaskDto(existing);
-  const { version, reason, assigneeIds, labelIds, startDate, dueDate, recurrence, ...scalar } = patch;
+  const { version, reason, assigneeIds, labelIds, startDate, dueDate, recurrence, fields, ...scalar } = patch;
 
   const { count } = await tx.task.updateMany({
     where: { id: taskId, workspaceId, version, deletedAt: null },
@@ -263,6 +297,7 @@ export async function updateTask(tx: Tx, { workspaceId, taskId, actorId, patch, 
     data: {
       ...scalar,
       position,
+      fields: fields && mergeFields(before.fields, fields),
       recurrence: recurrence === undefined ? undefined : (recurrence ?? Prisma.DbNull),
       startDate: asDate(startDate),
       dueDate: asDate(dueDate),
@@ -290,7 +325,7 @@ export async function updateTask(tx: Tx, { workspaceId, taskId, actorId, patch, 
   const changes: Record<string, [unknown, unknown]> = {};
   for (const field of COMPARED) {
     if (JSON.stringify(before[field]) !== JSON.stringify(after[field]))
-      changes[field] = field === "description" ? [null, null] : [before[field], after[field]];
+      changes[field] = field === "description" || field === "fields" ? [null, null] : [before[field], after[field]];
   }
   await emit(tx, { workspaceId, projectId: existing.projectId, type: "task.updated", entityId: taskId, actorId });
   if (!Object.keys(changes).length) return after; // a pure reorder is not history
@@ -365,6 +400,7 @@ async function spawnRecurrence(tx: Tx, workspaceId: string, actorId: string | nu
       estimateHours: task.estimateHours,
       storyPoints: task.storyPoints,
       labelIds: task.labelIds,
+      fields: task.fields,
       assigneeIds: task.assigneeIds.filter((id) => audience.has(id)),
       startDate: task.startDate ? addInterval(task.startDate, rule.every, rule.unit) : null,
       dueDate: addInterval(base, rule.every, rule.unit),

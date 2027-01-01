@@ -20,6 +20,7 @@ import { messagingRouter } from "./modules/messaging";
 import { planningRouter } from "./modules/planning";
 import { projectRouter } from "./modules/projects";
 import { taskRouter } from "./modules/tasks";
+import { templateRouter } from "./modules/templates";
 import { workspaceRootRouter, workspaceRouter } from "./modules/workspaces";
 import { openApiDocument } from "./openapi";
 
@@ -88,6 +89,7 @@ export function createApp() {
     workspaceScope,
     workspaceRouter,
     projectRouter,
+    templateRouter,
     taskRouter,
     planningRouter,
     documentRouter,

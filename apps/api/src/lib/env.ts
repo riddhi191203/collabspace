@@ -37,6 +37,10 @@ const schema = z
     SUPABASE_BUCKET: z.string().default("collabspace"),
     GITHUB_CLIENT_ID: z.string().optional(), // with the secret, enables "Continue with GitHub"
     GITHUB_CLIENT_SECRET: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string().optional(), // likewise for "Continue with Google"
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    VAPID_PUBLIC_KEY: z.string().optional(), // both keys enable browser push notifications
+    VAPID_PRIVATE_KEY: z.string().optional(),
     AUTO_VERIFY_EMAIL: bool,
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
     LOG_LEVEL: z.string().default("info"),

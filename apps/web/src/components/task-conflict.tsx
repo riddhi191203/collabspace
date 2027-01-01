@@ -13,7 +13,9 @@ const show = (v: unknown) =>
     ? "(empty)"
     : Array.isArray(v)
       ? `${v.length} selected`
-      : String(v).slice(0, 300);
+      : typeof v === "object"
+        ? Object.values(v).join(", ") || "(empty)"
+        : String(v).slice(0, 300);
 
 /** Side-by-side review when someone else saved first. Nothing is overwritten without a choice. */
 export function TaskConflict() {
@@ -73,7 +75,14 @@ export function TaskConflict() {
               </td>
               <td className="py-2 pr-2 font-medium">{fieldName(f)}</td>
               <td className="py-2 pr-2 break-words">
-                {show((conflict.current as unknown as Record<string, unknown>)[f])}
+                {show(
+                  f === "fields"
+                    ? // Only the custom fields you edited are in question.
+                      Object.fromEntries(
+                        Object.keys(conflict.mine.fields as object).map((id) => [id, conflict.current.fields[id]]),
+                      )
+                    : (conflict.current as unknown as Record<string, unknown>)[f],
+                )}
               </td>
               <td className="py-2 break-words text-accent">{show(conflict.mine[f])}</td>
             </tr>

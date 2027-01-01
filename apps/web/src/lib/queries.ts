@@ -102,7 +102,10 @@ export function useTaskWrites() {
   const run = async (task: Task, changes: Record<string, unknown>, send: () => Promise<unknown>) => {
     const snapshots = client.getQueriesData<Task[]>({ queryKey: ["w", ws, "tasks"] });
     await client.cancelQueries({ queryKey: ["w", ws, "tasks"] });
-    patchLists(client, ws, task.id, (t) => ({ ...t, ...(changes as Partial<Task>) }));
+    patchLists(client, ws, task.id, (t) => {
+      const next = changes as Partial<Task>;
+      return { ...t, ...next, fields: { ...t.fields, ...next.fields } }; // field edits are partial
+    });
     try {
       await send();
       await refresh();

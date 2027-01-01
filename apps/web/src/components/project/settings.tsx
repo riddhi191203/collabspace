@@ -9,6 +9,7 @@ import { PRIORITY_LABEL, shortDate } from "@/lib/format";
 import { useAction, useMemberMap, useMembers, useWsQuery } from "@/lib/queries";
 import type { ProjectDetail } from "@/lib/types";
 import { Button, ConfirmButton, Field, Input, Select } from "../ui";
+import { FieldsSettings, SaveTemplate } from "./fields-settings";
 
 type Call = { path?: string; method?: "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown };
 
@@ -124,6 +125,9 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
           </Button>
         </div>
       </form>
+
+      <FieldsSettings project={project} />
+      <SaveTemplate project={project} />
 
       <section className={section}>
         <h2 className="mb-2 font-semibold">Members</h2>

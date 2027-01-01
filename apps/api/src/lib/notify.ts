@@ -4,6 +4,7 @@ import { db } from "./core";
 import { env } from "./env";
 import { enqueue, registerJob } from "./jobs";
 import { sendMail } from "./mailer";
+import { sendPush } from "./push";
 
 export type NotificationKind = Exclude<keyof NotificationPrefs, "email">;
 export const DEFAULT_PREFS: NotificationPrefs = {
@@ -59,6 +60,7 @@ registerJob<Notice>("notify", async (n) => {
     });
     if (!count) continue;
     for (const push of pushers) push(m.userId);
+    await sendPush(m.userId, { title: n.title, link: n.link });
     if (prefs.email)
       await sendMail({ to: m.user.email, subject: n.title, text: `${n.title}\n\n${env.APP_URL}${n.link}` });
   }

@@ -105,9 +105,9 @@ describe("GitHub sign-in", () => {
   });
 
   it("is hidden when no keys are configured", async () => {
-    expect((await request(app).get("/api/v1/auth/providers")).body.data).toEqual({ github: true });
+    expect((await request(app).get("/api/v1/auth/providers")).body.data).toMatchObject({ github: true });
     env.GITHUB_CLIENT_SECRET = undefined;
-    expect((await request(app).get("/api/v1/auth/providers")).body.data).toEqual({ github: false });
+    expect((await request(app).get("/api/v1/auth/providers")).body.data).toMatchObject({ github: false });
     await request(app).get("/api/v1/auth/github").expect(404);
     env.GITHUB_CLIENT_SECRET = "test-secret";
   });

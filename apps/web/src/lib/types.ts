@@ -1,4 +1,4 @@
-import type { Priority, ProjectRole, StatusCategory, WorkspaceRole } from "@collabspace/shared";
+import type { Priority, ProjectRole, StatusCategory, WorkspaceRole, FieldType, FieldValue } from "@collabspace/shared";
 
 export interface Me {
   user: { id: string; name: string; email: string; theme: string; isDemo: boolean; hasAvatar: boolean };
@@ -69,10 +69,18 @@ export interface ProjectDetail extends Omit<Project, "favorite" | "taskCount" | 
   archivedAt: string | null;
   statuses: Status[];
   milestones: Milestone[];
+  fields: CustomField[];
   sprints: Sprint[];
   members: { userId: string; role: ProjectRole }[];
 }
+export interface CustomField {
+  id: string;
+  name: string;
+  type: FieldType;
+  options: string[];
+}
 export interface Task {
+  fields: Record<string, FieldValue>;
   id: string;
   projectId: string;
   key: string;

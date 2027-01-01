@@ -1,5 +1,5 @@
 "use client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { Button, Field, Input, Select } from "./ui";
@@ -22,6 +22,13 @@ export function ProjectForm({ ws, onCreated }: { ws: string; onCreated: (id: str
   const [key, setKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const templates = useQuery({
+    queryKey: ["w", ws, "templates"],
+    queryFn: () =>
+      api<{ id: string; name: string; columns: number; tasks: number; canDelete: boolean }[]>(`/w/${ws}/templates`),
+  });
+  const [template, setTemplate] = useState("kanban");
+  const saved = templates.data?.find((t) => t.id === template);
   return (
     <form
       className="space-y-3"
@@ -36,7 +43,7 @@ export function ProjectForm({ ws, onCreated }: { ws: string; onCreated: (id: str
             body: {
               name,
               key: key ?? keyFrom(name),
-              template: f.get("template"),
+              ...(saved ? { templateId: saved.id } : { template }),
               color: f.get("color"),
               isPrivate: f.get("private") === "on",
               description: f.get("description"),
@@ -69,12 +76,34 @@ export function ProjectForm({ ws, onCreated }: { ws: string; onCreated: (id: str
         </Field>
       </div>
       <Field label="Template">
-        <Select name="template" defaultValue="kanban">
+        <Select value={template} onChange={(e) => setTemplate(e.target.value)}>
           <option value="kanban">Simple board: To do, In progress, Done</option>
           <option value="software">Software: Backlog to Review to Done</option>
           <option value="marketing">Content: Ideas to Published</option>
+          {!!templates.data?.length && (
+            <optgroup label="Saved in this workspace">
+              {templates.data.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.columns} columns, {t.tasks} tasks)
+                </option>
+              ))}
+            </optgroup>
+          )}
         </Select>
       </Field>
+      {saved?.canDelete && (
+        <button
+          type="button"
+          className="text-xs text-danger underline"
+          onClick={() =>
+            void api(`/w/${ws}/templates/${saved.id}`, { method: "DELETE" })
+              .then(() => (setTemplate("kanban"), templates.refetch()))
+              .catch((err) => setError(errorText(err)))
+          }
+        >
+          Delete this template
+        </button>
+      )}
       <Field label="Description (optional)">
         <textarea name="description" className="input" rows={2} maxLength={4000} />
       </Field>

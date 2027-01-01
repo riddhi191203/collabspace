@@ -18,7 +18,8 @@ import { AppError, badRequest, conflict, forbidden, notFound } from "../lib/erro
 import { body, ok, param } from "../lib/http";
 import { sendMail } from "../lib/mailer";
 import { limiter } from "../lib/rate-limit";
-import { githubLoginRouter } from "./github-login";
+import { oauthRouter } from "./oauth";
+import { pushRouter } from "./push";
 
 const loginLimit = [limiter(100, false), limiter(10)] as const;
 const mailLimit = [limiter(30, false), limiter(6)] as const;
@@ -61,7 +62,8 @@ const notDemo = (req: Request) => {
 };
 
 export const authRouter = Router();
-authRouter.use(githubLoginRouter);
+authRouter.use(oauthRouter);
+authRouter.use(pushRouter);
 
 authRouter.post("/register", ...mailLimit, async (req, res) => {
   const input = body(req, registerSchema);

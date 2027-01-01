@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Board } from "@/components/project/board";
+import { ProjectFiles } from "@/components/project/files";
 import { TaskList } from "@/components/project/list";
 import { Overview } from "@/components/project/overview";
 import { ProjectSettings } from "@/components/project/settings";
@@ -23,7 +24,7 @@ const Sprints = dynamic(() => import("@/components/project/sprints").then((m) =>
   loading: () => <Skeleton />,
 });
 
-const VIEWS = ["board", "list", "calendar", "timeline", "graph", "sprints", "overview", "settings"] as const;
+const VIEWS = ["board", "list", "calendar", "timeline", "graph", "sprints", "files", "overview", "settings"] as const;
 
 export default function ProjectPage() {
   return (
@@ -165,7 +166,13 @@ function ProjectView() {
       <div className="scroll-thin min-h-0 flex-1 overflow-auto">
         {view === "board" && <Board projectId={projectId} statuses={p.statuses} tasks={filtered} editable={editable} />}
         {view === "list" && (
-          <TaskList projectId={projectId} statuses={p.statuses} tasks={filtered} editable={editable} />
+          <TaskList
+            projectId={projectId}
+            statuses={p.statuses}
+            fields={p.fields ?? []}
+            tasks={filtered}
+            editable={editable}
+          />
         )}
         {view === "calendar" && <Calendar tasks={filtered} milestones={p.milestones} editable={editable} />}
         {view === "timeline" && <Timeline projectId={projectId} tasks={filtered} milestones={p.milestones} />}
@@ -178,6 +185,7 @@ function ProjectView() {
             editable={editable}
           />
         )}
+        {view === "files" && <ProjectFiles project={p} />}
         {view === "overview" && <Overview project={p} tasks={tasks.data ?? []} />}
         {view === "settings" && <ProjectSettings project={p} />}
       </div>

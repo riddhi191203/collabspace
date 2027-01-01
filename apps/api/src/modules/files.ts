@@ -147,6 +147,20 @@ const fileOf = async (ctx: WorkspaceContext, id: string) => {
   return file;
 };
 
+/** Files attached to the project as a whole, not to one of its tasks, documents or messages. */
+fileRouter.get("/projects/:projectId/files", async (req, res) => {
+  const ctx = req.ws!;
+  const { project } = await projectAccess(ctx, param(req, "projectId"), "project:view");
+  const files = await db.attachment.findMany({
+    where: { workspaceId: ctx.workspaceId, projectId: project.id, taskId: null, messageId: null, documentId: null },
+    orderBy: { createdAt: "desc" },
+  });
+  ok(
+    res,
+    files.map((f) => ({ id: f.id, name: f.name, size: f.size, mime: f.mime, createdAt: f.createdAt })),
+  );
+});
+
 fileRouter.get("/files/:fileId", async (req, res) => {
   const file = await fileOf(req.ws!, param(req, "fileId"));
   await target(req.ws!, file, false);

@@ -92,7 +92,24 @@ model Session {
   lastSeenAt DateTime @default(now())
   expiresAt  DateTime
 
+  pushSubscriptions PushSubscription[]
+
   @@index([userId])
+}
+
+/// Browser push endpoint. It belongs to a session, so signing out stops delivery.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([sessionId])
 }
 
 model AuthToken {
@@ -126,6 +143,20 @@ model Workspace {
   documents   Document[]
   channels    Channel[]
   automations AutomationRule[]
+  templates   ProjectTemplate[]
+}
+
+/// A saved project shape: columns, custom fields and optionally starter tasks.
+model ProjectTemplate {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  content     Json
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  @@unique([workspaceId, name])
 }
 
 model Membership {
@@ -188,6 +219,7 @@ model Project {
   tasks      Task[]
   milestones Milestone[]
   sprints    Sprint[]
+  fields     CustomField[]
 
   @@unique([workspaceId, key])
   @@unique([id, workspaceId])
@@ -222,6 +254,19 @@ model Status {
   tasks     Task[]
 
   @@index([projectId, position])
+}
+
+/// A project-defined task property. Values live in Task.fields, keyed by this id.
+model CustomField {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  type      String
+  options   String[]
+  position  Int
+
+  @@unique([projectId, name])
 }
 
 model Milestone {
@@ -285,6 +330,7 @@ model Task {
   parent        Task?     @relation("subtasks", fields: [parentId], references: [id], onDelete: SetNull)
   subtasks      Task[]    @relation("subtasks")
   recurrence    Json?
+  fields        Json      @default("{}")
   version       Int       @default(1)
   startedAt     DateTime?
   completedAt   DateTime?

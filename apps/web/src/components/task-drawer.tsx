@@ -19,10 +19,15 @@ import {
 } from "@/lib/queries";
 import type { TaskDetail } from "@/lib/types";
 import { Comments } from "./comments";
+import { FieldInput } from "./custom-fields";
 import { MarkdownField } from "./editor";
 import { FileList, UploadButton } from "./files";
 import { AssigneePicker, MultiPicker, PrioritySelect } from "./pickers";
 import { Avatar, Button, ConfirmButton, Dot, Drawer, ErrorState, Input, Menu, Select, Skeleton } from "./ui";
+
+const revisionValue = (v: unknown) =>
+  (v && typeof v === "object" && !Array.isArray(v) ? Object.values(v).join(", ") : String(v ?? "")).slice(0, 60) ||
+  "empty";
 
 export function useOpenTask() {
   const router = useRouter();
@@ -335,8 +340,8 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
                     {changed.length === 0 && <p className="text-muted">First recorded version</p>}
                     {changed.map((k) => (
                       <p key={k} className="text-muted">
-                        <b>{fieldName(k)}</b>: <del>{String(previous!.snapshot[k] ?? "empty").slice(0, 60)}</del> →{" "}
-                        {String(v.snapshot[k] ?? "empty").slice(0, 60)}
+                        <b>{fieldName(k)}</b>: <del>{revisionValue(previous!.snapshot[k])}</del> →{" "}
+                        {revisionValue(v.snapshot[k])}
                       </p>
                     ))}
                   </details>
@@ -420,6 +425,19 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
             />
           </form>
         )}
+        {project?.fields?.map((f) => (
+          <div key={f.id}>
+            {prop(
+              f.name,
+              <FieldInput
+                field={f}
+                value={task.fields?.[f.id]}
+                disabled={!edit}
+                onChange={(value) => set({ fields: { [f.id]: value } })}
+              />,
+            )}
+          </div>
+        ))}
         {prop(
           "Start",
           <Input

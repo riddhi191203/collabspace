@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ConnectedAccounts, PushSettings } from "@/components/account-extras";
 import { applyTheme, type Theme } from "@/components/theme";
 import { Avatar, Button, ConfirmButton, cx, Field, Input, Page, Select, Skeleton } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
@@ -307,7 +308,7 @@ function AccountSettings() {
       >
         <h2 className="font-semibold">Password</h2>
         <p className="text-xs text-muted">
-          Joined with GitHub and never chose a password?{" "}
+          Joined with GitHub or Google and never chose a password?{" "}
           <a className="text-accent underline" href="/forgot-password">
             Email yourself a link to set one
           </a>
@@ -321,6 +322,8 @@ function AccountSettings() {
         </Field>
         <Button type="submit">Change password</Button>
       </form>
+      <ConnectedAccounts />
+      <PushSettings />
       <section>
         <h2 className="mb-1 font-semibold">Signed-in devices</h2>
         {sessions.data?.map((s) => (

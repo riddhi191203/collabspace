@@ -9,6 +9,7 @@
   "packageManager": "pnpm@11.20.0",
   "scripts": {
     "init-env": "node scripts/setup.mjs",
+    "push-keys": "pnpm --filter @collabspace/api exec web-push generate-vapid-keys",
     "db:start": "tsx scripts/db.ts",
     "db:generate": "pnpm --filter @collabspace/database generate",
     "db:migrate": "pnpm --filter @collabspace/database migrate:deploy",
@@ -26,6 +27,7 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@collabspace/shared": "workspace:*",
     "@hocuspocus/provider": "4.11.0",
     "@playwright/test": "1.66.1",

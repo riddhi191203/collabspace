@@ -236,6 +236,7 @@ taskRouter.post("/tasks/:taskId/duplicate", async (req, res) => {
         statusId: s.statusId,
         priority: s.priority,
         labelIds: s.labelIds,
+        fields: s.fields,
         assigneeIds: s.assigneeIds.filter((u) => audience.has(u)),
         startDate: s.startDate,
         dueDate: s.dueDate,
@@ -275,6 +276,7 @@ taskRouter.post("/tasks/:taskId/transfer", async (req, res) => {
         sprintId: null,
         milestoneId: null,
         parentId: null,
+        fields: {}, // field definitions belong to the old project
         version: { increment: 1 },
       },
     });
@@ -528,8 +530,11 @@ taskRouter.post("/tasks/:taskId/versions/:version/restore", async (req, res) => 
     const parent = s.parentId
       ? await tx.task.findFirst({ where: { id: s.parentId, projectId: task.projectId, deletedAt: null } })
       : null;
+    const defined = await tx.customField.findMany({ where: { projectId: task.projectId } });
+    const values = (s.fields ?? {}) as Record<string, unknown>;
     const patch = taskPatchSchema.parse({
       ...(s as object),
+      fields: Object.fromEntries(defined.map((f) => [f.id, values[f.id] ?? null])),
       statusId: status?.id ?? task.statusId,
       assigneeIds: (s.assigneeIds as string[]).filter((id) => audience.has(id)),
       labelIds: labels.map((l) => l.id),

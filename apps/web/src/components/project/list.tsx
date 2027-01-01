@@ -1,10 +1,12 @@
 "use client";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, Columns3, RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { PRIORITY_RANK, shortDate } from "@/lib/format";
 import { useAction, useTasks, useTaskWrites } from "@/lib/queries";
-import type { Status, Task } from "@/lib/types";
+import type { CustomField, Status, Task } from "@/lib/types";
+import { showField } from "../custom-fields";
 import { AssigneePicker, PrioritySelect } from "../pickers";
 import { useOpenTask } from "../task-drawer";
 import { Button, ConfirmButton, Empty, Input, Menu, Select } from "../ui";
@@ -18,25 +20,27 @@ const COLUMNS = {
 } as const;
 type Column = keyof typeof COLUMNS;
 type Sort = "key" | "title" | "status" | "priority" | "due" | "estimate";
-const PAGE = 50;
+const ROW = 40; // estimate; rows are measured once drawn
 
 export function TaskList({
   projectId,
   statuses,
   tasks,
   editable,
+  fields,
 }: {
   projectId: string;
   statuses: Status[];
   tasks: Task[];
   editable: boolean;
+  fields: CustomField[];
 }) {
   const open = useOpenTask();
   const writes = useTaskWrites();
   const [sort, setSort] = useState<{ by: Sort; dir: 1 | -1 }>({ by: "key", dir: 1 });
   const [hidden, setHidden] = useState<Column[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [limit, setLimit] = useState(PAGE);
+  const scroller = useRef<HTMLDivElement>(null);
   const [trash, setTrash] = useState(false);
   const deleted = useTasks(projectId, "deleted=true");
   useEffect(() => setHidden(JSON.parse(localStorage.getItem("list:hidden") ?? "[]") as Column[]), []);
@@ -62,6 +66,17 @@ export function TaskList({
   };
   const rows = [...tasks].sort((a, b) => (value(a) < value(b) ? -sort.dir : value(a) > value(b) ? sort.dir : 0));
   const show = (c: Column) => !hidden.includes(c);
+  // Only the rows on screen (and a few either side) are in the page, so 1,000 tasks stay quick.
+  const virtual = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => ROW,
+    overscan: 12,
+    getItemKey: (i) => rows[i]!.id,
+  });
+  const drawn = virtual.getVirtualItems();
+  const above = drawn[0]?.start ?? 0;
+  const below = virtual.getTotalSize() - (drawn.at(-1)?.end ?? 0);
   const header = (by: Sort, label: string, cls = "") => (
     <th
       className={`px-2 py-2 font-medium ${cls}`}
@@ -146,9 +161,9 @@ export function TaskList({
       ) : rows.length === 0 ? (
         <Empty title="No tasks match" body="Clear the filters, or add the first task from the board." />
       ) : (
-        <div className="panel scroll-thin overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-[13px]">
-            <thead className="border-b border-line text-xs text-muted">
+        <div ref={scroller} className="panel scroll-thin max-h-[calc(100vh-16rem)] overflow-auto">
+          <table className="w-full min-w-[640px] text-left text-[13px]" aria-rowcount={rows.length + 1}>
+            <thead className="sticky top-0 z-10 bg-surface text-xs text-muted shadow-[0_1px_0_var(--line)]">
               <tr>
                 <th className="w-8 px-2">
                   <input
@@ -165,89 +180,105 @@ export function TaskList({
                 {show("assignees") && <th className="w-40 px-2 font-medium">Assignees</th>}
                 {show("due") && header("due", "Due", "w-36")}
                 {show("estimate") && header("estimate", "Estimate", "w-24")}
+                {fields.map((f) => (
+                  <th key={f.id} className="w-32 px-2 font-medium">
+                    {f.name}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {rows.slice(0, limit).map((t) => (
-                <tr key={`${t.id}:${t.version}`} className="border-b border-line last:border-0 hover:bg-sunken/50">
-                  <td className="px-2">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${t.key}`}
-                      checked={selected.includes(t.id)}
-                      onChange={() =>
-                        setSelected((s) => (s.includes(t.id) ? s.filter((x) => x !== t.id) : [...s, t.id]))
-                      }
-                    />
-                  </td>
-                  <td className="key px-2">{t.key}</td>
-                  <td className="px-2 py-1">
-                    <button className="text-left font-medium hover:underline" onClick={() => open(t.id)}>
-                      {t.title}
-                    </button>
-                    {t.parentId && <span className="chip ml-2">Subtask</span>}
-                  </td>
-                  {show("status") && (
+              {above > 0 && <tr aria-hidden style={{ height: above }} />}
+              {drawn.map(({ index }) => {
+                const t = rows[index]!;
+                return (
+                  <tr
+                    key={`${t.id}:${t.version}`}
+                    ref={virtual.measureElement}
+                    data-index={index}
+                    aria-rowindex={index + 2}
+                    className="border-b border-line last:border-0 hover:bg-sunken/50"
+                  >
                     <td className="px-2">
-                      <Select
-                        value={t.statusId}
-                        disabled={!editable}
-                        aria-label={`Status of ${t.key}`}
-                        onChange={(e) => void writes.update(t, { statusId: e.target.value })}
-                      >
-                        {statuses.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                  )}
-                  {show("priority") && (
-                    <td className="px-2">
-                      <PrioritySelect
-                        value={t.priority}
-                        disabled={!editable}
-                        onChange={(priority) => void writes.update(t, { priority })}
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${t.key}`}
+                        checked={selected.includes(t.id)}
+                        onChange={() =>
+                          setSelected((s) => (s.includes(t.id) ? s.filter((x) => x !== t.id) : [...s, t.id]))
+                        }
                       />
                     </td>
-                  )}
-                  {show("assignees") && (
-                    <td className="px-2">
-                      <AssigneePicker
-                        value={t.assigneeIds}
-                        disabled={!editable}
-                        onChange={(assigneeIds) => void writes.update(t, { assigneeIds })}
-                      />
+                    <td className="key px-2">{t.key}</td>
+                    <td className="px-2 py-1">
+                      <button className="text-left font-medium hover:underline" onClick={() => open(t.id)}>
+                        {t.title}
+                      </button>
+                      {t.parentId && <span className="chip ml-2">Subtask</span>}
                     </td>
-                  )}
-                  {show("due") && (
-                    <td className="px-2">
-                      {editable ? (
-                        <Input
-                          type="date"
-                          value={t.dueDate ?? ""}
-                          aria-label={`Due date of ${t.key}`}
-                          onChange={(e) => void writes.update(t, { dueDate: e.target.value || null })}
+                    {show("status") && (
+                      <td className="px-2">
+                        <Select
+                          value={t.statusId}
+                          disabled={!editable}
+                          aria-label={`Status of ${t.key}`}
+                          onChange={(e) => void writes.update(t, { statusId: e.target.value })}
+                        >
+                          {statuses.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </td>
+                    )}
+                    {show("priority") && (
+                      <td className="px-2">
+                        <PrioritySelect
+                          value={t.priority}
+                          disabled={!editable}
+                          onChange={(priority) => void writes.update(t, { priority })}
                         />
-                      ) : (
-                        t.dueDate && shortDate(t.dueDate)
-                      )}
-                    </td>
-                  )}
-                  {show("estimate") && (
-                    <td className="px-2 text-muted">{t.estimateHours !== null ? `${t.estimateHours}h` : ""}</td>
-                  )}
-                </tr>
-              ))}
+                      </td>
+                    )}
+                    {show("assignees") && (
+                      <td className="px-2">
+                        <AssigneePicker
+                          value={t.assigneeIds}
+                          disabled={!editable}
+                          onChange={(assigneeIds) => void writes.update(t, { assigneeIds })}
+                        />
+                      </td>
+                    )}
+                    {show("due") && (
+                      <td className="px-2">
+                        {editable ? (
+                          <Input
+                            type="date"
+                            value={t.dueDate ?? ""}
+                            aria-label={`Due date of ${t.key}`}
+                            onChange={(e) => void writes.update(t, { dueDate: e.target.value || null })}
+                          />
+                        ) : (
+                          t.dueDate && shortDate(t.dueDate)
+                        )}
+                      </td>
+                    )}
+                    {show("estimate") && (
+                      <td className="px-2 text-muted">{t.estimateHours !== null ? `${t.estimateHours}h` : ""}</td>
+                    )}
+                    {fields.map((f) => (
+                      <td key={f.id} className="px-2 text-muted">
+                        {showField(f, t.fields?.[f.id])}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+              {below > 0 && <tr aria-hidden style={{ height: below }} />}
             </tbody>
           </table>
         </div>
-      )}
-      {!trash && rows.length > limit && (
-        <Button className="mt-3" onClick={() => setLimit(limit + PAGE)}>
-          Show {Math.min(PAGE, rows.length - limit)} more
-        </Button>
       )}
     </div>
   );

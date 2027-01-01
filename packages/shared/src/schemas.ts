@@ -37,6 +37,11 @@ export const updateProfileSchema = z.strictObject({
 });
 export const deleteAccountSchema = z.strictObject({ password: z.string().min(1).max(200) });
 
+export const pushEndpointSchema = z.strictObject({ endpoint: z.url().max(1000) });
+export const pushSubscriptionSchema = pushEndpointSchema.extend({
+  keys: z.strictObject({ p256dh: z.string().min(20).max(200), auth: z.string().min(8).max(100) }),
+});
+
 export const createWorkspaceSchema = z.strictObject({ name, accent: color.optional() });
 export const updateWorkspaceSchema = z.strictObject({
   name: name.optional(),
@@ -64,6 +69,8 @@ export const createProjectSchema = z.strictObject({
   icon: z.string().max(40).default("folder"),
   isPrivate: z.boolean().default(false),
   template: z.enum(["kanban", "software", "marketing"]).default("kanban"),
+  /** A saved workspace template; takes the place of `template`. */
+  templateId: id.optional(),
 });
 export const updateProjectSchema = z.strictObject({
   version,
@@ -98,6 +105,24 @@ export const recurrenceSchema = z.strictObject({
   unit: z.enum(["day", "week", "month"]),
 });
 
+export const FIELD_TYPES = ["TEXT", "NUMBER", "DATE", "SELECT", "CHECKBOX"] as const;
+export type FieldType = (typeof FIELD_TYPES)[number];
+export const customFieldSchema = z
+  .strictObject({
+    name: z.string().trim().min(1, "Name the field").max(40),
+    type: z.enum(FIELD_TYPES),
+    options: z.array(z.string().trim().min(1).max(40)).max(30).default([]),
+  })
+  .refine((f) => f.type !== "SELECT" || f.options.length > 0, {
+    message: "Add at least one option",
+    path: ["options"],
+  });
+export type FieldValue = string | number | boolean;
+/** Keyed by field id; null clears a value. */
+const fieldValues = z.record(id, z.union([z.string().max(500), z.number(), z.boolean(), z.null()]));
+
+export const saveTemplateSchema = z.strictObject({ name, includeTasks: z.boolean().default(false) });
+
 const taskFields = {
   title: z.string().trim().min(1, "Give the task a title").max(300),
   description: z.string().max(20000),
@@ -113,6 +138,7 @@ const taskFields = {
   milestoneId: id.nullable(),
   parentId: id.nullable(),
   recurrence: recurrenceSchema.nullable(),
+  fields: fieldValues,
 };
 
 export const createTaskSchema = z.strictObject({
@@ -129,6 +155,7 @@ export const createTaskSchema = z.strictObject({
   sprintId: taskFields.sprintId.optional(),
   milestoneId: taskFields.milestoneId.optional(),
   parentId: taskFields.parentId.optional(),
+  fields: fieldValues.optional(),
 });
 
 export const taskPatchSchema = z

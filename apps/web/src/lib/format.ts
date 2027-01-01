@@ -42,6 +42,7 @@ const FIELD: Record<string, string> = {
   parentId: "parent",
   assigneeIds: "assignees",
   labelIds: "labels",
+  fields: "custom fields",
 };
 export const fieldName = (f: string) => FIELD[f] ?? f;
 

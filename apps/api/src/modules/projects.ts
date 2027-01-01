@@ -1,5 +1,6 @@
 import {
   createProjectSchema,
+  customFieldSchema,
   labelSchema,
   milestoneSchema,
   projectMemberSchema,
@@ -19,7 +20,9 @@ import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { activity, emit } from "../lib/events";
 import { asDate, body, ok, param } from "../lib/http";
 import { notify } from "../lib/notify";
+import { storage } from "../lib/storage";
 import { accessChanged } from "../realtime/access-bus";
+import { applyTemplate, savedTemplate } from "./templates";
 
 type Template = "kanban" | "software" | "marketing";
 export const TEMPLATES: Record<Template, [string, StatusCategory, string][]> = {
@@ -53,16 +56,16 @@ export async function createProject(
 ) {
   if (await tx.project.findUnique({ where: { workspaceId_key: { workspaceId, key: input.key } } }))
     throw conflict(`The key ${input.key} is already used in this workspace`, undefined, "KEY_TAKEN");
-  const { template, ...data } = input;
+  const { template, templateId, ...data } = input;
+  const saved = templateId ? await savedTemplate(tx, workspaceId, templateId) : null;
+  const columns = saved?.statuses ?? TEMPLATES[template].map(([name, category, color]) => ({ name, category, color }));
   const project = await tx.project.create({
     data: {
       ...data,
       workspaceId,
       ownerId: userId,
       members: { create: { userId, role: "LEAD" } },
-      statuses: {
-        create: TEMPLATES[template].map(([name, category, color], position) => ({ name, category, color, position })),
-      },
+      statuses: { create: columns.map((c, position) => ({ ...c, position })) },
     },
   });
   await activity(tx, {
@@ -79,6 +82,7 @@ export async function createProject(
     entityId: project.id,
     actorId: userId,
   });
+  if (saved) await applyTemplate(tx, { workspaceId, projectId: project.id, actorId: userId }, saved);
   return project;
 }
 
@@ -135,18 +139,21 @@ projectRouter.post("/projects", async (req, res) => {
   const input = body(req, createProjectSchema);
   if ((await db.project.count({ where: { workspaceId: ctx.workspaceId } })) >= 100)
     throw forbidden("A workspace holds at most 100 projects");
-  const project = await db.$transaction((tx) => createProject(tx, ctx.workspaceId, ctx.userId, input));
+  const project = await db.$transaction((tx) => createProject(tx, ctx.workspaceId, ctx.userId, input), {
+    timeout: 60_000, // a template may bring a hundred starter tasks
+  });
   accessChanged(ctx.workspaceId);
   ok(res, { id: project.id }, 201);
 });
 
 projectRouter.get("/projects/:projectId", async (req, res) => {
   const { project, role } = await projectAccess(req.ws!, param(req, "projectId"), "project:view");
-  const [statuses, milestones, members, sprints] = await Promise.all([
+  const [statuses, milestones, members, sprints, fields] = await Promise.all([
     db.status.findMany({ where: { projectId: project.id }, orderBy: { position: "asc" } }),
     db.milestone.findMany({ where: { projectId: project.id }, orderBy: { dueDate: "asc" } }),
     db.projectMember.findMany({ where: { projectId: project.id } }),
     db.sprint.findMany({ where: { projectId: project.id }, orderBy: { startDate: "desc" } }),
+    db.customField.findMany({ where: { projectId: project.id }, orderBy: { position: "asc" } }),
   ]);
   const { members: _mine, taskCounter: _n, workspaceId: _w, ...rest } = project;
   ok(res, {
@@ -155,6 +162,7 @@ projectRouter.get("/projects/:projectId", async (req, res) => {
     startDate: project.startDate && toDay(project.startDate),
     targetDate: project.targetDate && toDay(project.targetDate),
     statuses,
+    fields: fields.map(({ projectId: _p, ...f }) => f),
     milestones: milestones.map((m) => ({ ...m, dueDate: toDay(m.dueDate) })),
     members: members.map((m) => ({ userId: m.userId, role: m.role })),
     sprints: sprints.map(({ snapshot: _s, ...s }) => ({
@@ -226,7 +234,10 @@ projectRouter.delete("/projects/:projectId", async (req, res) => {
   const { project } = await projectAccess(ctx, param(req, "projectId"), "project:delete");
   if (body(req, confirmNameSchema).confirm !== project.name)
     throw badRequest("Type the project name exactly to confirm");
+  // Task and project files; uploads carry the project id but have no foreign key.
+  const files = await db.attachment.findMany({ where: { projectId: project.id } });
   await db.$transaction([
+    db.attachment.deleteMany({ where: { projectId: project.id } }),
     db.task.deleteMany({ where: { projectId: project.id } }),
     db.shareLink.deleteMany({ where: { projectId: project.id } }),
     db.integration.deleteMany({ where: { projectId: project.id } }),
@@ -235,6 +246,7 @@ projectRouter.delete("/projects/:projectId", async (req, res) => {
     db.channel.deleteMany({ where: { projectId: project.id } }),
     db.project.delete({ where: { id: project.id } }),
   ]);
+  for (const file of files) await storage.remove(file.storageKey);
   await audit(req, "project.deleted", project.name);
   await db.$transaction((tx) =>
     emit(tx, { workspaceId: ctx.workspaceId, type: "project.deleted", entityId: project.id, actorId: ctx.userId }),
@@ -265,6 +277,10 @@ projectRouter.post("/projects/:projectId/duplicate", async (req, res) => {
     await tx.status.deleteMany({ where: { projectId: created.id } });
     await tx.status.createMany({
       data: statuses.map(({ id: _id, projectId: _p, ...s }) => ({ ...s, projectId: created.id })),
+    });
+    const fields = await tx.customField.findMany({ where: { projectId: project.id } });
+    await tx.customField.createMany({
+      data: fields.map(({ id: _id, projectId: _p, ...f }) => ({ ...f, projectId: created.id })),
     });
     return created;
   });
@@ -327,6 +343,37 @@ projectRouter.delete("/projects/:projectId/members/:userId", async (req, res) =>
   await audit(req, "project.member_removed", `${project.id}:${userId}`);
   accessChanged(ctx.workspaceId);
   ok(res, { removed: true });
+});
+
+// ---- custom task fields ----
+
+projectRouter.post("/projects/:projectId/fields", async (req, res) => {
+  const { project } = await projectAccess(req.ws!, param(req, "projectId"), "project:update");
+  const input = body(req, customFieldSchema);
+  const existing = await db.customField.findMany({ where: { projectId: project.id } });
+  if (existing.length >= 20) throw badRequest("A project holds at most 20 custom fields");
+  if (existing.some((f) => f.name.toLowerCase() === input.name.toLowerCase()))
+    throw conflict("This project already has a field with that name");
+  await db.customField.create({
+    data: {
+      ...input,
+      options: input.type === "SELECT" ? [...new Set(input.options)] : [],
+      projectId: project.id,
+      position: Math.max(-1, ...existing.map((f) => f.position)) + 1,
+    },
+  });
+  await changed(req.ws!, project.id);
+  ok(res, { added: true }, 201);
+});
+
+projectRouter.delete("/projects/:projectId/fields/:fieldId", async (req, res) => {
+  const { project } = await projectAccess(req.ws!, param(req, "projectId"), "project:update");
+  const fieldId = param(req, "fieldId");
+  const { count } = await db.customField.deleteMany({ where: { id: fieldId, projectId: project.id } });
+  if (!count) throw notFound("Field");
+  await db.$executeRaw`UPDATE "Task" SET "fields" = "fields" - ${fieldId} WHERE "projectId" = ${project.id}`;
+  await changed(req.ws!, project.id);
+  ok(res, { deleted: true });
 });
 
 // ---- workflow columns, milestones, labels ----
