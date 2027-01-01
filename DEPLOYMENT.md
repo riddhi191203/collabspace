@@ -1,6 +1,6 @@
 # Deployment
 
-Nothing has been deployed. These steps are untested against the live providers. Read
+A demo runs on Vercel, Render (Node runtime) and Neon. Supabase and Resend are untested. Read
 [FREE_TIER.md](FREE_TIER.md) first.
 
 ```
@@ -30,7 +30,9 @@ Create an API key and verify a domain. Set `MAIL_FROM` to an address on it.
 
 ## 4. API (Render web service)
 
-- Runtime: Docker, file `apps/api/Dockerfile`, context the repository root.
+- Runtime: Node, repository root, with `NODE_VERSION=24`.
+- Build command: `pnpm install --frozen-lockfile --prod=false --filter "@collabspace/api..." && pnpm --filter @collabspace/database generate && pnpm --filter @collabspace/api build`
+- Start command: `node apps/api/dist/server.js` (not `pnpm start`, which also starts the web app on the same port).
 - Health check path: `/health` (`/ready` also checks the database).
 - Environment:
 
