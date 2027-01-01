@@ -24,7 +24,13 @@ Migrations only add or change schema when you run this. Back up before applying 
 Create a project, then a **private** bucket named `collabspace`. Copy the project URL and the service-role key.
 The key bypasses all Supabase security rules: it belongs only in the API's environment.
 
-## 3. Email (Resend)
+## 3. Email (Brevo or Resend)
+
+Without a domain, use [Brevo](https://www.brevo.com): verify your address under **Senders**, create an API key,
+and set `MAIL_DRIVER=brevo`, `BREVO_API_KEY` and `MAIL_FROM=CollabSpace <your-address>`. For a free address such
+as Gmail, Brevo sends from a `brevosend.com` address, and some messages may land in spam.
+
+With your own domain, Resend also works:
 
 Create an API key and verify a domain. Set `MAIL_FROM` to an address on it.
 

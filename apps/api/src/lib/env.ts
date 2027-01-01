@@ -22,13 +22,14 @@ const schema = z
     APP_URL: z.url().default("http://localhost:3000"),
     API_PORT: z.coerce.number().default(4000),
     PORT: z.coerce.number().optional(), // set by most hosts
-    MAIL_DRIVER: z.enum(["console", "smtp", "resend", "memory"]).default("console"),
+    MAIL_DRIVER: z.enum(["console", "smtp", "resend", "brevo", "memory"]).default("console"),
     MAIL_FROM: z.string().default("CollabSpace <no-reply@localhost>"),
     SMTP_HOST: z.string().default("localhost"),
     SMTP_PORT: z.coerce.number().default(1025),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
+    BREVO_API_KEY: z.string().optional(),
     STORAGE_DRIVER: z.enum(["local", "supabase"]).default("local"),
     UPLOAD_DIR: z.string().default(".data/uploads"),
     SUPABASE_URL: z.string().optional(),
@@ -43,6 +44,8 @@ const schema = z
       ctx.addIssue({ code: "custom", message: "AUTO_VERIFY_EMAIL cannot be true in production" });
     if (e.MAIL_DRIVER === "resend" && !e.RESEND_API_KEY)
       ctx.addIssue({ code: "custom", message: "RESEND_API_KEY is required for MAIL_DRIVER=resend" });
+    if (e.MAIL_DRIVER === "brevo" && !e.BREVO_API_KEY)
+      ctx.addIssue({ code: "custom", message: "BREVO_API_KEY is required for MAIL_DRIVER=brevo" });
     if (e.STORAGE_DRIVER === "supabase" && (!e.SUPABASE_URL || !e.SUPABASE_SERVICE_ROLE_KEY))
       ctx.addIssue({ code: "custom", message: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required" });
   });
