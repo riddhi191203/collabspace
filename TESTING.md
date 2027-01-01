@@ -18,7 +18,9 @@ again before `pnpm start`.
 - End to end (Chromium): 7 of 7 passed.
 - Typecheck, lint and format check: clean. `pnpm audit`: no known vulnerabilities.
 
-Not done: CI has not run on GitHub, Docker images have not been built, no other browsers, no automated
+GitHub Actions passed on Ubuntu for commit `13a80aa`: the same checks, both builds and the audit.
+
+Not done: Docker images have not been built, no other browsers, no automated
 accessibility scan, no load or performance measurement, no test against real Neon, Supabase or Resend.
 
 Integration runs print a `pg` deprecation warning that originates in Prisma's transaction runner.

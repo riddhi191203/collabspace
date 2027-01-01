@@ -19,7 +19,7 @@ roadmaps; demo data.
 
 ## Next
 
-1. Run CI on GitHub and build the Docker images.
+1. Build and run the Docker images.
 2. Accessibility audit and cross-browser pass.
 3. Measure and record performance.
 4. Nonce-based CSP.

@@ -22,4 +22,4 @@ Phases 0 to 7 are implemented. Phase 8 (release) is partial.
 | Reproducible local setup            | Steps in README; not tried on a clean machine               |                                       |
 | No mandatory paid service           | Met                                                         | FREE_TIER.md                          |
 
-Open: Docker images unbuilt, CI not yet run, not deployed. Gaps are listed in ROADMAP.md.
+CI passed on GitHub Actions for commit `13a80aa`. Open: Docker images unbuilt, not deployed. Gaps are listed in ROADMAP.md.
