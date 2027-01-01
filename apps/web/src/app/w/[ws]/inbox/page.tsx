@@ -1,4 +1,5 @@
 "use client";
+import { Check, Inbox as InboxIcon, Mail } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, cx, Empty, Page, Skeleton } from "@/components/ui";
@@ -42,31 +43,47 @@ export default function InboxPage() {
       }
     >
       {items.length === 0 ? (
-        <Empty title="You are caught up" body="Assignments, mentions, comments and deadlines land here." />
+        <Empty
+          icon={<InboxIcon size={18} />}
+          title="You are caught up"
+          body="Assignments, mentions, comments and deadlines land here."
+        />
       ) : (
-        <div className="max-w-3xl px-4 py-3 sm:px-6">
+        <div className="max-w-3xl py-4 sm:px-6">
           {[...groups].map(([day, list]) => (
             <section key={day} className="mb-5">
-              <h2 className="mb-1 text-xs font-semibold text-muted">{day}</h2>
-              {list.map((n) => (
-                <div key={n.id} className="row border-b border-line py-2.5">
-                  <span
-                    className={cx("size-2 shrink-0 rounded-full", n.readAt ? "bg-transparent" : "bg-accent")}
-                    aria-label={n.readAt ? undefined : "Unread"}
-                  />
-                  <Link
-                    href={n.link}
-                    onClick={() => !n.readAt && mark.mutate({ id: n.id, read: true })}
-                    className={cx("min-w-0 flex-1 hover:underline", !n.readAt && "font-semibold")}
+              <h2 className="section-title mb-1.5 px-4 sm:px-0">{day}</h2>
+              <div className="overflow-hidden border-y border-line bg-surface sm:rounded-lg sm:border-x">
+                {list.map((n) => (
+                  <div
+                    key={n.id}
+                    className="group row min-h-11 border-b border-line px-3 py-1.5 last:border-0 hover:bg-sunken/60"
                   >
-                    {n.title}
-                  </Link>
-                  <span className="text-xs text-faint">{ago(n.createdAt)}</span>
-                  <Button variant="ghost" onClick={() => mark.mutate({ id: n.id, read: !n.readAt })}>
-                    {n.readAt ? "Mark unread" : "Mark read"}
-                  </Button>
-                </div>
-              ))}
+                    <span
+                      className={cx("size-2 shrink-0 rounded-full", n.readAt ? "bg-transparent" : "bg-accent")}
+                      aria-label={n.readAt ? undefined : "Unread"}
+                    />
+                    <Link
+                      href={n.link}
+                      onClick={() => !n.readAt && mark.mutate({ id: n.id, read: true })}
+                      className={cx("min-w-0 flex-1 hover:underline", !n.readAt && "font-semibold")}
+                    >
+                      {n.title}
+                    </Link>
+                    <span className="text-xs whitespace-nowrap text-faint">{ago(n.createdAt)}</span>
+                    <Button
+                      variant="ghost"
+                      icon
+                      className="text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                      aria-label={n.readAt ? "Mark unread" : "Mark read"}
+                      title={n.readAt ? "Mark unread" : "Mark read"}
+                      onClick={() => mark.mutate({ id: n.id, read: !n.readAt })}
+                    >
+                      {n.readAt ? <Mail size={14} /> : <Check size={14} />}
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </section>
           ))}
         </div>

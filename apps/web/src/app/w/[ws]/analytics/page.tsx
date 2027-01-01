@@ -77,9 +77,9 @@ export default function AnalyticsPage() {
         </Button>
       }
     >
-      <div className="flex flex-wrap gap-2 border-b border-line px-4 py-2 sm:px-6">
+      <div className="grid grid-cols-2 gap-2 border-b border-line bg-surface px-4 py-2 sm:flex sm:flex-wrap sm:px-6">
         <Select
-          className="w-48!"
+          className="sm:w-48!"
           aria-label="Project"
           value={filter.projectId}
           onChange={(e) => setFilter({ ...filter, projectId: e.target.value })}
@@ -92,7 +92,7 @@ export default function AnalyticsPage() {
           ))}
         </Select>
         <Select
-          className="w-44!"
+          className="sm:w-44!"
           aria-label="Assignee"
           value={filter.userId}
           onChange={(e) => setFilter({ ...filter, userId: e.target.value })}
@@ -106,7 +106,7 @@ export default function AnalyticsPage() {
         </Select>
         <Input
           type="date"
-          className="w-40!"
+          className="sm:w-40!"
           aria-label="From"
           value={filter.from}
           max={filter.to}
@@ -114,7 +114,7 @@ export default function AnalyticsPage() {
         />
         <Input
           type="date"
-          className="w-40!"
+          className="sm:w-40!"
           aria-label="To"
           value={filter.to}
           min={filter.from}
@@ -132,7 +132,7 @@ export default function AnalyticsPage() {
         />
       ) : (
         <div className="space-y-5 p-4 sm:p-6">
-          <dl className="flex flex-wrap gap-x-10 gap-y-4">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4 2xl:grid-cols-7">
             {[
               ["Finished in range", t.completedInRange],
               ["Open", t.open],
@@ -142,7 +142,7 @@ export default function AnalyticsPage() {
               ["Median lead time", t.leadDays === null ? "No data" : `${t.leadDays.toFixed(1)} d`],
               ["Logged / estimated", `${t.loggedHours}h / ${t.estimatedHours}h`],
             ].map(([label, value]) => (
-              <div key={label as string}>
+              <div key={label as string} className="bg-surface px-4 py-3 last:max-2xl:col-span-2">
                 <dt className="text-xs text-muted">{label}</dt>
                 <dd className="font-display text-2xl font-bold tracking-tight">{value}</dd>
               </div>
@@ -154,7 +154,7 @@ export default function AnalyticsPage() {
               "tasks per day",
               <BarChart data={data.data.trend}>
                 {axis}
-                <Bar isAnimationActive={false} dataKey="created" name="Created" fill="var(--line-strong)" />
+                <Bar isAnimationActive={false} dataKey="created" name="Created" fill="var(--faint)" fillOpacity={0.6} />
                 <Bar isAnimationActive={false} dataKey="completed" name="Completed" fill="var(--accent)" />
               </BarChart>,
             )}
@@ -219,7 +219,13 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="name" tick={chartStyle} />
                 <YAxis tick={chartStyle} width={28} allowDecimals={false} />
                 <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--sunken)" }} />
-                <Bar isAnimationActive={false} dataKey="tasks" name="Tasks" fill="#a8326e" radius={[4, 4, 0, 0]} />
+                <Bar
+                  isAnimationActive={false}
+                  dataKey="tasks"
+                  name="Tasks"
+                  fill="var(--accent)"
+                  radius={[4, 4, 0, 0]}
+                />
               </BarChart>,
             )}
           </div>

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Empty, Page, Skeleton, Dot } from "@/components/ui";
+import { cx, Empty, Page, Skeleton, Dot } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 import { useProject, useProjects, useWsId } from "@/lib/queries";
 import type { Project } from "@/lib/types";
@@ -28,27 +28,40 @@ export default function SprintsPage() {
 function ProjectSprints({ project }: { project: Project }) {
   const ws = useWsId();
   const detail = useProject(project.id).data;
+  const none = !!detail && detail.sprints.length === 0;
   return (
     <section>
-      <h2 className="row mb-1 font-semibold">
+      <h2 className="row mb-1.5 font-semibold">
         <Dot color={project.color} />
         <Link href={`/w/${ws}/p/${project.id}?view=sprints`} className="hover:underline">
           {project.name}
         </Link>
+        {none && <span className="text-[13px] font-normal text-faint">No sprints yet</span>}
       </h2>
-      {detail && detail.sprints.length === 0 && <p className="text-muted">No sprints planned.</p>}
-      {detail?.sprints.slice(0, 6).map((s) => (
-        <div key={s.id} className="row border-b border-line py-1.5 text-[13px]">
-          <span className="w-32 font-medium">{s.name}</span>
-          <span className="flex-1 truncate text-muted">{s.goal}</span>
-          <span className="text-xs text-muted">
-            {shortDate(s.startDate)} – {shortDate(s.endDate)}
-          </span>
-          <span className="chip w-24 justify-center">
-            {s.completedAt ? `${s.completedPoints} pt done` : s.startedAt ? "Active" : "Planned"}
-          </span>
+      {!none && (
+        <div className="overflow-hidden rounded-lg border border-line bg-surface empty:hidden">
+          {detail?.sprints.slice(0, 6).map((s) => (
+            <div
+              key={s.id}
+              className="flex flex-wrap items-center gap-x-3 border-b border-line px-3 py-2 text-[13px] last:border-0"
+            >
+              <span className="w-24 font-medium">{s.name}</span>
+              <span className="min-w-0 flex-1 truncate text-muted max-sm:order-last max-sm:basis-full">{s.goal}</span>
+              <span className="text-xs text-muted max-sm:ml-auto">
+                {shortDate(s.startDate)} – {shortDate(s.endDate)}
+              </span>
+              <span
+                className={cx(
+                  "chip w-24 justify-center",
+                  !s.completedAt && s.startedAt && "border-transparent! bg-accent-soft text-accent!",
+                )}
+              >
+                {s.completedAt ? `${s.completedPoints} pt done` : s.startedAt ? "Active" : "Planned"}
+              </span>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </section>
   );
 }

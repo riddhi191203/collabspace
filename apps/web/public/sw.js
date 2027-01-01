@@ -1,7 +1,9 @@
 // Shows push notifications. It caches nothing: offline support lives in the app itself.
 self.addEventListener("push", (event) => {
   const { title, link } = event.data?.json() ?? {};
-  event.waitUntil(self.registration.showNotification(title ?? "CollabSpace", { icon: "/icon.svg", data: { link } }));
+  event.waitUntil(
+    self.registration.showNotification(title ?? "CollabSpace", { icon: "/icon-192.png", data: { link } }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -8,6 +8,12 @@ import { useTaskWrites } from "@/lib/queries";
 import type { Milestone, Task } from "@/lib/types";
 import { useOpenTask } from "./task-drawer";
 
+/** A wash of the project colour with a solid edge, so the title stays readable in either theme. */
+const tint = (color: string) => ({
+  backgroundColor: `color-mix(in srgb, ${color} 18%, var(--surface))`,
+  borderColor: color,
+});
+
 /** FullCalendar's end date is exclusive; task due dates are inclusive. */
 export default function Calendar({
   tasks,
@@ -31,8 +37,7 @@ export default function Calendar({
         start: t.startDate ?? t.dueDate!,
         end: addDays(t.dueDate!, 1),
         allDay: true,
-        backgroundColor: t.category === "DONE" ? "#6b7280" : (colors?.get(t.projectId) ?? "#2745d6"),
-        borderColor: "transparent",
+        ...tint(t.category === "DONE" ? "var(--faint)" : (colors?.get(t.projectId) ?? "var(--accent)")),
       })),
     ...milestones.map((m) => ({
       id: `m:${m.id}`,
@@ -40,8 +45,7 @@ export default function Calendar({
       start: m.dueDate,
       allDay: true,
       editable: false,
-      backgroundColor: "#a8326e",
-      borderColor: "transparent",
+      ...tint("#a8326e"),
     })),
   ];
   return (

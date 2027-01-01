@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { ago, describeActivity, shortDate, today } from "@/lib/format";
-import { useMe, useMemberMap, useProjects, useWsId, useWsQuery } from "@/lib/queries";
+import { useMe, useMemberMap, useProjects, useWorkspace, useWsId, useWsQuery } from "@/lib/queries";
 import type { Activity, Notice } from "@/lib/types";
-import { Dot, ErrorState, Page, PriorityIcon, Skeleton } from "@/components/ui";
+import { Avatar, Dot, ErrorState, Page, PriorityIcon, Skeleton } from "@/components/ui";
 import type { Priority } from "@collabspace/shared";
 
 interface Brief {
@@ -39,6 +39,7 @@ export default function HomePage() {
   const projects = useProjects();
   const inbox = useWsQuery<{ unread: number; items: Notice[] }>(["notifications"], "/notifications");
   const members = useMemberMap();
+  const role = useWorkspace().data?.role;
   if (home.isPending) return <Skeleton rows={9} />;
   if (!home.data) return <ErrorState error={home.error} retry={() => void home.refetch()} />;
   const { assigned, blocked, sprints, activity } = home.data;
@@ -55,7 +56,7 @@ export default function HomePage() {
     <Link
       key={t.id}
       href={`/w/${ws}/p/${t.projectId}?task=${t.id}`}
-      className="row border-b border-line px-1 py-2 last:border-0 hover:bg-sunken"
+      className="row min-h-10 border-b border-line px-3 py-2 last:border-0 hover:bg-sunken"
     >
       <PriorityIcon priority={t.priority} />
       <span className="key w-16 shrink-0">{t.key}</span>
@@ -110,14 +111,14 @@ export default function HomePage() {
                   <h3 className={`mb-1 text-[13px] font-semibold ${label === "Overdue" ? "text-danger" : ""}`}>
                     {label}
                   </h3>
-                  <div>{list.map(row)}</div>
+                  <div className="overflow-hidden rounded-lg border border-line bg-surface">{list.map(row)}</div>
                 </section>
               ),
           )}
           {blocked.length > 0 && (
             <section>
               <h3 className="mb-1 text-[13px] font-semibold">Blocked</h3>
-              <div>{blocked.map(row)}</div>
+              <div className="overflow-hidden rounded-lg border border-line bg-surface">{blocked.map(row)}</div>
             </section>
           )}
         </div>
@@ -185,14 +186,25 @@ export default function HomePage() {
           {activity.length > 0 && (
             <section>
               <h3 className="mb-2 text-[13px] font-semibold">Team activity</h3>
-              <ul className="space-y-1.5 text-[13px] text-muted">
-                {activity.map((a) => (
-                  <li key={a.id}>
-                    <b className="text-ink">{members.get(a.actorId ?? "")?.name ?? "Automation"}</b>{" "}
-                    {describeActivity(a)} <span className="text-faint">{ago(a.createdAt)}</span>
-                  </li>
-                ))}
+              <ul className="space-y-3 text-[13px] text-muted">
+                {activity.slice(0, 6).map((a) => {
+                  const name = members.get(a.actorId ?? "")?.name ?? "Automation";
+                  return (
+                    <li key={a.id} className="flex gap-2.5">
+                      <Avatar id={a.actorId ?? "system"} name={name} size={20} />
+                      <p className="min-w-0 flex-1 leading-snug">
+                        <span className="font-medium text-ink">{name}</span> {describeActivity(a)}{" "}
+                        <span className="text-xs whitespace-nowrap text-faint">{ago(a.createdAt)}</span>
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
+              {role !== "GUEST" && (
+                <Link className="mt-3 inline-block text-xs text-accent hover:underline" href={`/w/${ws}/activity`}>
+                  All activity
+                </Link>
+              )}
             </section>
           )}
         </div>

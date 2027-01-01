@@ -171,47 +171,49 @@ function Editor({ doc, provider, conn }: { doc: DocDetail; provider: HocuspocusP
   if (!editor) return <Skeleton />;
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-1.5">
         <Link href={`/w/${ws}/documents`} className="btn btn-ghost btn-icon sm:hidden!" aria-label="All documents">
           <ArrowLeft size={15} />
         </Link>
         {doc.canWrite ? (
-          <Toolbar
-            editor={editor}
-            extra={
-              <>
-                <button
-                  className="btn btn-ghost btn-icon h-7! w-7!"
-                  aria-label="Insert table"
-                  title="Insert table"
-                  onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
-                >
-                  <Table2 size={14} />
-                </button>
-                <button
-                  className="btn btn-ghost btn-icon h-7! w-7!"
-                  aria-label="Insert image"
-                  title="Insert image"
-                  onClick={() => picture.current?.click()}
-                >
-                  <ImagePlus size={14} />
-                </button>
-                {editor.isActive("table") && (
-                  <>
-                    <Button variant="ghost" onClick={() => editor.chain().focus().addRowAfter().run()}>
-                      + Row
-                    </Button>
-                    <Button variant="ghost" onClick={() => editor.chain().focus().addColumnAfter().run()}>
-                      + Column
-                    </Button>
-                    <Button variant="ghost" onClick={() => editor.chain().focus().deleteTable().run()}>
-                      Delete table
-                    </Button>
-                  </>
-                )}
-              </>
-            }
-          />
+          <div className="min-w-0 max-sm:order-last max-sm:w-full">
+            <Toolbar
+              editor={editor}
+              extra={
+                <>
+                  <button
+                    className="btn btn-ghost btn-icon h-7! w-7!"
+                    aria-label="Insert table"
+                    title="Insert table"
+                    onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+                  >
+                    <Table2 size={14} />
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-icon h-7! w-7!"
+                    aria-label="Insert image"
+                    title="Insert image"
+                    onClick={() => picture.current?.click()}
+                  >
+                    <ImagePlus size={14} />
+                  </button>
+                  {editor.isActive("table") && (
+                    <>
+                      <Button variant="ghost" onClick={() => editor.chain().focus().addRowAfter().run()}>
+                        + Row
+                      </Button>
+                      <Button variant="ghost" onClick={() => editor.chain().focus().addColumnAfter().run()}>
+                        + Column
+                      </Button>
+                      <Button variant="ghost" onClick={() => editor.chain().focus().deleteTable().run()}>
+                        Delete table
+                      </Button>
+                    </>
+                  )}
+                </>
+              }
+            />
+          </div>
         ) : (
           <span className="chip">Read only</span>
         )}

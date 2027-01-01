@@ -1,10 +1,10 @@
 "use client";
 import { canProject, PRIORITIES } from "@collabspace/shared";
-import { Lock, Star } from "lucide-react";
+import { ListFilter, Lock, Search, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { Board } from "@/components/project/board";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Board, type Lane } from "@/components/project/board";
 import { ProjectFiles } from "@/components/project/files";
 import { TaskList } from "@/components/project/list";
 import { Overview } from "@/components/project/overview";
@@ -47,6 +47,14 @@ function ProjectView() {
   const view = VIEWS.find((v) => v === params.get("view")) ?? "board";
   const taskId = params.get("task");
   const [filter, setFilter] = useState({ q: "", assignee: "", priority: "", label: "" });
+  const [lanes, setLanes] = useState<Lane>("none");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const tabs = useRef<HTMLElement>(null);
+  const loaded = !!project.data;
+  // On a phone the tabs scroll: keep the open one in sight.
+  useEffect(() => {
+    tabs.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [view, loaded]);
   const favorite = useAction((on: boolean, w) =>
     api(`/w/${w}/projects/${projectId}/favorite`, { method: "PUT", body: { favorite: on } }),
   );
@@ -65,6 +73,8 @@ function ProjectView() {
       (!filter.label || t.labelIds.includes(filter.label)),
   );
   const filtering = ["board", "list", "calendar", "timeline"].includes(view);
+  const active = [filter.assignee, filter.priority, filter.label].filter(Boolean).length;
+  const chosen = (value: string) => cx("w-auto!", value && "bg-accent-soft! font-medium text-accent");
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -91,15 +101,21 @@ function ProjectView() {
             </span>
           )}
         </div>
-        <nav className="scroll-thin -mb-px flex gap-1 overflow-x-auto" aria-label="Project views">
+        <nav
+          ref={tabs}
+          className="-mb-px flex gap-0.5 overflow-x-auto [scrollbar-width:none]"
+          aria-label="Project views"
+        >
           {VIEWS.map((v) => (
             <button
               key={v}
               aria-current={view === v ? "page" : undefined}
               onClick={() => router.push(`/w/${ws}/p/${projectId}?view=${v}`)}
               className={cx(
-                "border-b-2 px-2.5 py-2 text-[13px] capitalize",
-                view === v ? "border-accent font-semibold" : "border-transparent text-muted hover:text-ink",
+                "shrink-0 border-b-2 px-2.5 py-2 text-[13px] capitalize",
+                view === v
+                  ? "border-ink font-semibold"
+                  : "border-transparent text-muted hover:border-line-strong hover:text-ink",
               )}
             >
               {v === "graph" ? "Dependencies" : v}
@@ -108,63 +124,94 @@ function ProjectView() {
         </nav>
       </header>
       {filtering && (
-        <div className="flex shrink-0 flex-wrap gap-2 border-b border-line px-4 py-2 sm:px-6">
-          <Input
-            className="w-44!"
-            placeholder="Filter by title or ID"
-            aria-label="Filter tasks"
-            value={filter.q}
-            onChange={(e) => setFilter({ ...filter, q: e.target.value })}
-          />
-          <Select
-            className="w-36!"
-            aria-label="Filter by assignee"
-            value={filter.assignee}
-            onChange={(e) => setFilter({ ...filter, assignee: e.target.value })}
+        <div className="filters flex shrink-0 flex-wrap items-center gap-x-1 gap-y-2 border-b border-line bg-surface px-4 py-2 sm:px-6">
+          <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">
+            <Search size={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
+            <Input
+              className="bg-sunken! pl-8!"
+              placeholder="Filter by title or ID"
+              aria-label="Filter tasks"
+              value={filter.q}
+              onChange={(e) => setFilter({ ...filter, q: e.target.value })}
+            />
+          </div>
+          <Button
+            variant="ghost"
+            className="sm:hidden!"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            <option value="">Anyone</option>
-            <option value="none">Unassigned</option>
-            {members.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            className="w-36!"
-            aria-label="Filter by priority"
-            value={filter.priority}
-            onChange={(e) => setFilter({ ...filter, priority: e.target.value })}
-          >
-            <option value="">Any priority</option>
-            {PRIORITIES.map((x) => (
-              <option key={x} value={x}>
-                {PRIORITY_LABEL[x]}
-              </option>
-            ))}
-          </Select>
-          <Select
-            className="w-32!"
-            aria-label="Filter by label"
-            value={filter.label}
-            onChange={(e) => setFilter({ ...filter, label: e.target.value })}
-          >
-            <option value="">Any label</option>
-            {labels.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </Select>
-          {Object.values(filter).some(Boolean) && (
-            <Button variant="ghost" onClick={() => setFilter({ q: "", assignee: "", priority: "", label: "" })}>
-              Clear
-            </Button>
+            <ListFilter size={14} /> Filters
+            {active > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] text-accent-ink">{active}</span>}
+          </Button>
+          <div className={cx("flex flex-wrap items-center gap-1 max-sm:w-full", !filtersOpen && "max-sm:hidden")}>
+            <Select
+              className={chosen(filter.assignee)}
+              aria-label="Filter by assignee"
+              value={filter.assignee}
+              onChange={(e) => setFilter({ ...filter, assignee: e.target.value })}
+            >
+              <option value="">Anyone</option>
+              <option value="none">Unassigned</option>
+              {members.map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              className={chosen(filter.priority)}
+              aria-label="Filter by priority"
+              value={filter.priority}
+              onChange={(e) => setFilter({ ...filter, priority: e.target.value })}
+            >
+              <option value="">Any priority</option>
+              {PRIORITIES.map((x) => (
+                <option key={x} value={x}>
+                  {PRIORITY_LABEL[x]}
+                </option>
+              ))}
+            </Select>
+            <Select
+              className={chosen(filter.label)}
+              aria-label="Filter by label"
+              value={filter.label}
+              onChange={(e) => setFilter({ ...filter, label: e.target.value })}
+            >
+              <option value="">Any label</option>
+              {labels.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </Select>
+            {Object.values(filter).some(Boolean) && (
+              <Button variant="ghost" onClick={() => setFilter({ q: "", assignee: "", priority: "", label: "" })}>
+                Clear
+              </Button>
+            )}
+          </div>
+          {view === "board" && (
+            <div className={cx("ml-auto flex items-center gap-1 max-sm:ml-0", !filtersOpen && "max-sm:hidden")}>
+              <span className="text-xs text-faint">Group by</span>
+              <Select
+                className="w-auto!"
+                value={lanes}
+                onChange={(e) => setLanes(e.target.value as Lane)}
+                aria-label="Group into swimlanes"
+              >
+                <option value="none">Status only</option>
+                <option value="assignee">Assignee</option>
+                <option value="priority">Priority</option>
+              </Select>
+            </div>
           )}
         </div>
       )}
       <div className="scroll-thin min-h-0 flex-1 overflow-auto">
-        {view === "board" && <Board projectId={projectId} statuses={p.statuses} tasks={filtered} editable={editable} />}
+        {view === "board" && (
+          <Board projectId={projectId} statuses={p.statuses} tasks={filtered} editable={editable} lanes={lanes} />
+        )}
         {view === "list" && (
           <TaskList
             projectId={projectId}

@@ -39,7 +39,7 @@ export function Toolbar({ editor, extra }: { editor: Editor; extra?: React.React
     ],
   ] as const;
   return (
-    <div className="flex flex-wrap gap-0.5" role="toolbar" aria-label="Formatting">
+    <div className="flex gap-0.5 overflow-x-auto [scrollbar-width:none]" role="toolbar" aria-label="Formatting">
       {tools.map(([label, Icon, run, mark]) => (
         <button
           key={label}
@@ -48,7 +48,10 @@ export function Toolbar({ editor, extra }: { editor: Editor; extra?: React.React
           title={label}
           aria-pressed={editor.isActive(mark)}
           onClick={run}
-          className={cx("btn btn-ghost btn-icon h-7! w-7!", editor.isActive(mark) && "text-accent!")}
+          className={cx(
+            "btn btn-ghost btn-icon h-7! w-7! shrink-0 text-muted",
+            editor.isActive(mark) && "bg-accent-soft! text-accent!",
+          )}
         >
           <Icon size={14} />
         </button>
@@ -81,7 +84,7 @@ export function MarkdownField({
     contentType: "markdown",
     editable: !readOnly,
     immediatelyRender: false,
-    editorProps: { attributes: { class: "prose-editor min-h-20 px-3 py-2", "aria-label": "Description" } },
+    editorProps: { attributes: { class: "prose-editor min-h-16 px-2 py-2", "aria-label": "Description" } },
     onBlur: ({ editor, event }) => {
       if ((event.relatedTarget as HTMLElement | null)?.closest('[role="toolbar"]')) return;
       const md = editor.getMarkdown();
@@ -95,9 +98,15 @@ export function MarkdownField({
   }, [value, editor]);
   if (!editor) return <div className="skeleton h-20" />;
   return (
-    <div className="rounded-md border border-line focus-within:border-line-strong">
+    <div
+      className={cx(
+        "group -mx-2 rounded-lg border border-transparent transition-colors",
+        !readOnly && "focus-within:border-line-strong hover:border-line",
+      )}
+    >
+      {/* Formatting appears while writing, so a task reads like a page the rest of the time. */}
       {!readOnly && (
-        <div className="border-b border-line px-1 py-0.5">
+        <div className="hidden border-b border-line px-1 py-0.5 group-focus-within:block">
           <Toolbar editor={editor} />
         </div>
       )}

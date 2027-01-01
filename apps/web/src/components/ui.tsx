@@ -1,6 +1,6 @@
 "use client";
 import * as D from "radix-ui";
-import { AlertTriangle, ChevronsUp, Minus, SignalHigh, SignalLow, SignalMedium, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronsUp, Minus, SignalHigh, SignalLow, SignalMedium, X } from "lucide-react";
 import type { Priority } from "@collabspace/shared";
 import {
   useState,
@@ -14,7 +14,7 @@ import { personColor, PRIORITY_LABEL } from "@/lib/format";
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "ghost" | "danger";
+  variant?: "primary" | "ghost" | "danger" | "quiet-danger";
   icon?: boolean;
   busy?: boolean;
 };
@@ -83,6 +83,8 @@ export function Dialog({ open, onClose, title, children, wide }: ModalProps) {
           aria-describedby={undefined}
           className={cx(
             "anim-pop scroll-thin fixed top-[8vh] left-1/2 z-50 max-h-[84vh] w-[calc(100vw-24px)] -translate-x-1/2 overflow-y-auto rounded-xl border border-line bg-surface p-5",
+            // On a phone it rises from the bottom, within reach of a thumb.
+            "max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[88dvh] max-sm:w-full max-sm:rounded-b-none max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]",
             wide ? "max-w-2xl" : "max-w-md",
           )}
           style={{ boxShadow: "var(--shadow)" }}
@@ -131,15 +133,18 @@ export interface MenuItem {
   onSelect: () => void;
   danger?: boolean;
   checked?: boolean;
+  icon?: ReactNode;
 }
 export function Menu({
   trigger,
   items,
   align = "end",
+  header,
 }: {
   trigger: ReactNode;
   items: MenuItem[];
   align?: "start" | "end";
+  header?: ReactNode;
 }) {
   return (
     <D.DropdownMenu.Root>
@@ -148,25 +153,51 @@ export function Menu({
         <D.DropdownMenu.Content
           align={align}
           sideOffset={4}
-          className="anim-pop scroll-thin z-[60] max-h-72 min-w-44 overflow-y-auto rounded-lg border border-line bg-surface p-1"
-          style={{ boxShadow: "var(--shadow)" }}
+          collisionPadding={8}
+          className="menu anim-pop scroll-thin z-[60] max-h-80 min-w-48 overflow-y-auto"
         >
+          {header && <div className="mb-1 border-b border-line px-2 pt-1 pb-2">{header}</div>}
           {items.map((item) => (
             <D.DropdownMenu.Item
               key={item.label}
               onSelect={item.onSelect}
-              className={cx(
-                "flex cursor-pointer items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-[13px] outline-none data-highlighted:bg-sunken",
-                item.danger && "text-danger",
-              )}
+              className={cx("menu-item", item.danger && "text-danger")}
             >
-              {item.label}
-              {item.checked && <span aria-label="selected">✓</span>}
+              {item.icon && (
+                <span className={cx("shrink-0", !item.danger && "text-faint")} aria-hidden>
+                  {item.icon}
+                </span>
+              )}
+              <span className="flex-1 truncate">{item.label}</span>
+              {item.checked && <Check size={14} className="text-accent" role="img" aria-label="selected" />}
             </D.DropdownMenu.Item>
           ))}
         </D.DropdownMenu.Content>
       </D.DropdownMenu.Portal>
     </D.DropdownMenu.Root>
+  );
+}
+
+/** A small set of exclusive choices, all visible. */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -180,8 +211,8 @@ export function ConfirmButton({
   const [armed, setArmed] = useState(false);
   return (
     <Button
-      variant="danger"
       {...rest}
+      variant={armed ? "danger" : (rest.variant ?? "danger")}
       onClick={() => {
         if (armed) onConfirm();
         setArmed(!armed);
@@ -231,12 +262,27 @@ export const Dot = ({ color, className }: { color: string; className?: string })
   />
 );
 
-export function Empty({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+export function Empty({
+  title,
+  body,
+  action,
+  icon,
+}: {
+  title: string;
+  body: string;
+  action?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
-    <div className="flex flex-col items-start gap-1.5 px-6 py-12">
+    <div className="mx-auto flex max-w-sm flex-col items-center px-6 py-16 text-center">
+      {icon && (
+        <span className="mb-3 flex size-10 items-center justify-center rounded-lg bg-sunken text-muted" aria-hidden>
+          {icon}
+        </span>
+      )}
       <p className="text-[15px] font-semibold">{title}</p>
-      <p className="max-w-md text-muted">{body}</p>
-      {action && <div className="mt-3">{action}</div>}
+      <p className="mt-1 text-muted text-balance">{body}</p>
+      {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
 }

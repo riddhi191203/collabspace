@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { cx, Empty, Input, Menu, Skeleton } from "@/components/ui";
+import { Button, cx, Empty, Input, Menu, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAction, useProjects, useWorkspace, useWsId, useWsQuery } from "@/lib/queries";
 import type { DocSummary } from "@/lib/types";
@@ -52,7 +52,8 @@ export default function DocumentsPage() {
             <div
               className={cx(
                 "group row rounded-md pr-1",
-                d.id === id ? "bg-accent-soft text-accent" : "hover:bg-sunken",
+                "min-h-7 pointer-coarse:min-h-10",
+                d.id === id ? "bg-sunken font-medium" : "hover:bg-sunken/70",
               )}
               style={{ paddingLeft: depth * 12 + 4 }}
             >
@@ -69,7 +70,7 @@ export default function DocumentsPage() {
               {writable && (
                 <button
                   aria-label={`Add page inside ${d.title}`}
-                  className="opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100"
                   onClick={() => create.mutate({ template: "blank", parentId: d.id })}
                 >
                   <Plus size={13} />
@@ -108,7 +109,7 @@ export default function DocumentsPage() {
     <div className="flex h-full min-h-0">
       <aside
         className={cx(
-          "scroll-thin w-full shrink-0 overflow-y-auto border-r border-line p-2 sm:w-64",
+          "scroll-thin w-full shrink-0 overflow-y-auto border-r border-line bg-surface p-2 sm:w-64",
           id && "max-sm:hidden",
         )}
         aria-label="Document tree"
@@ -163,8 +164,20 @@ export default function DocumentsPage() {
           <DocumentEditor key={id} id={id} />
         ) : (
           <Empty
+            icon={<FileText size={18} />}
             title="Write together"
             body="Pick a document, or create one. Everyone editing sees each other’s cursor as they type."
+            action={
+              writable && (
+                <>
+                  <Button variant="primary" onClick={() => create.mutate({ template: "blank" })}>
+                    <Plus size={14} /> Blank document
+                  </Button>
+                  <Button onClick={() => create.mutate({ template: "meeting" })}>Meeting notes</Button>
+                  <Button onClick={() => create.mutate({ template: "spec" })}>Product spec</Button>
+                </>
+              )
+            }
           />
         )}
       </div>

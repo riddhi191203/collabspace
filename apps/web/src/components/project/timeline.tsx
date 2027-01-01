@@ -5,7 +5,7 @@ import { shortDate, today } from "@/lib/format";
 import { useWsQuery } from "@/lib/queries";
 import type { Milestone, Task } from "@/lib/types";
 import { useOpenTask } from "../task-drawer";
-import { Button, cx, Empty } from "../ui";
+import { cx, Empty, Segmented } from "../ui";
 
 export interface Schedule {
   edges: { from: string; to: string }[];
@@ -14,7 +14,7 @@ export interface Schedule {
   critical: string[];
 }
 const ZOOM = { Day: 30, Week: 12, Month: 4 } as const;
-const ROW = 32;
+const ROW = 36;
 
 export function Timeline({
   projectId,
@@ -55,16 +55,12 @@ export function Timeline({
   return (
     <div className="p-3 sm:px-6">
       <div className="row mb-2 flex-wrap text-xs text-muted">
-        {(Object.keys(ZOOM) as (keyof typeof ZOOM)[]).map((z) => (
-          <Button
-            key={z}
-            variant={z === zoom ? "primary" : undefined}
-            onClick={() => setZoom(z)}
-            aria-pressed={z === zoom}
-          >
-            {z}
-          </Button>
-        ))}
+        <Segmented
+          label="Zoom"
+          value={zoom}
+          options={(Object.keys(ZOOM) as (keyof typeof ZOOM)[]).map((z) => [z, z] as const)}
+          onChange={setZoom}
+        />
         <span className="flex-1" />
         <span className="row">
           <span className="h-2.5 w-4 rounded-sm bg-danger" /> Critical path
@@ -74,17 +70,17 @@ export function Timeline({
         </span>
         {!!schedule?.length && <span>Estimated length {schedule.length} days (an estimate, not a deadline)</span>}
       </div>
-      <div className="panel scroll-thin flex overflow-auto">
-        <div className="sticky left-0 z-10 w-40 shrink-0 border-r border-line bg-surface sm:w-64">
+      <div className="scroll-thin flex overflow-auto border-y border-line bg-surface max-sm:-mx-3 sm:rounded-lg sm:border-x">
+        <div className="sticky left-0 z-10 w-36 shrink-0 border-r border-line bg-surface sm:w-64">
           <div className="h-9 border-b border-line" />
           {dated.map(({ task }) => (
             <button
               key={task.id}
               style={{ height: ROW }}
-              className="row w-full px-2 text-left hover:bg-sunken"
+              className="row w-full border-b border-line/60 px-3 text-left hover:bg-sunken"
               onClick={() => open(task.id)}
             >
-              <span className="key shrink-0">{task.key}</span>
+              <span className="key shrink-0 max-sm:hidden">{task.key}</span>
               <span className="truncate text-[13px]">{task.title}</span>
             </button>
           ))}
@@ -104,6 +100,20 @@ export function Timeline({
               ))}
           </div>
           <div className="relative" style={{ height }}>
+            {/* Row rules and weekends, so a bar can be followed to its date. */}
+            {dated.map(({ task }, i) => (
+              <div
+                key={task.id}
+                className="absolute inset-x-0 border-b border-line/60"
+                style={{ top: i * ROW, height: ROW }}
+              />
+            ))}
+            {zoom !== "Month" &&
+              days
+                .filter((d) => new Date(d).getUTCDay() === 6)
+                .map((d) => (
+                  <div key={d} className="absolute inset-y-0 bg-sunken/60" style={{ left: x(d), width: px * 2 }} />
+                ))}
             <div className="absolute inset-y-0 w-px bg-accent" style={{ left: x(today()) }} title="Today" />
             {milestones.map((m) => (
               <div
@@ -148,10 +158,10 @@ export function Timeline({
                 aria-label={`${task.key} ${task.title}, ${shortDate(start)} to ${shortDate(end)}${critical.has(task.id) ? ", on critical path" : ""}`}
                 title={`${task.title}: ${shortDate(start)} – ${shortDate(end)}`}
                 className={cx(
-                  "absolute h-4 rounded",
+                  "absolute h-4 rounded transition-[filter] hover:brightness-110",
                   critical.has(task.id) ? "bg-danger" : task.category === "DONE" ? "bg-faint" : "bg-accent",
                 )}
-                style={{ left: x(start), top: i * ROW + 8, width: Math.max(px, (daysBetween(start, end) + 1) * px) }}
+                style={{ left: x(start), top: i * ROW + 10, width: Math.max(px, (daysBetween(start, end) + 1) * px) }}
               />
             ))}
           </div>

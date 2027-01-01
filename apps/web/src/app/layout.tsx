@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { default: "CollabSpace: plan, collaborate, deliver", template: "%s · CollabSpace" },
   description:
     "Real-time project management: boards, timelines, documents, messaging and automations in one workspace.",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 

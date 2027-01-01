@@ -3,13 +3,13 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, Columns3, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { PRIORITY_RANK, shortDate } from "@/lib/format";
+import { PRIORITY_RANK, shortDate, today } from "@/lib/format";
 import { useAction, useTasks, useTaskWrites } from "@/lib/queries";
 import type { CustomField, Status, Task } from "@/lib/types";
 import { showField } from "../custom-fields";
-import { AssigneePicker, PrioritySelect } from "../pickers";
+import { AssigneePicker, AvatarStack, PrioritySelect } from "../pickers";
 import { useOpenTask } from "../task-drawer";
-import { Button, ConfirmButton, Empty, Input, Menu, Select } from "../ui";
+import { Button, ConfirmButton, Dot, Empty, Input, Menu, PriorityIcon, Select } from "../ui";
 
 const COLUMNS = {
   status: "Status",
@@ -79,7 +79,7 @@ export function TaskList({
   const below = virtual.getTotalSize() - (drawn.at(-1)?.end ?? 0);
   const header = (by: Sort, label: string, cls = "") => (
     <th
-      className={`px-2 py-2 font-medium ${cls}`}
+      className={`px-2 py-2 font-medium ${cls} ${by === "title" ? "" : "max-md:hidden"}`}
       aria-sort={sort.by === by ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
     >
       <button className="row" onClick={() => setSort({ by, dir: sort.by === by ? (-sort.dir as 1 | -1) : 1 })}>
@@ -161,11 +161,14 @@ export function TaskList({
       ) : rows.length === 0 ? (
         <Empty title="No tasks match" body="Clear the filters, or add the first task from the board." />
       ) : (
-        <div ref={scroller} className="panel scroll-thin max-h-[calc(100vh-16rem)] overflow-auto">
-          <table className="w-full min-w-[640px] text-left text-[13px]" aria-rowcount={rows.length + 1}>
+        <div
+          ref={scroller}
+          className="scroll-thin max-h-[calc(100dvh-16rem)] overflow-auto border-y border-line bg-surface max-md:-mx-3 md:rounded-lg md:border-x"
+        >
+          <table className="quiet w-full text-left text-[13px] md:min-w-[760px]" aria-rowcount={rows.length + 1}>
             <thead className="sticky top-0 z-10 bg-surface text-xs text-muted shadow-[0_1px_0_var(--line)]">
               <tr>
-                <th className="w-8 px-2">
+                <th className="w-9 pr-2 pl-3">
                   <input
                     type="checkbox"
                     aria-label="Select all"
@@ -177,11 +180,11 @@ export function TaskList({
                 {header("title", "Title")}
                 {show("status") && header("status", "Status", "w-36")}
                 {show("priority") && header("priority", "Priority", "w-36")}
-                {show("assignees") && <th className="w-40 px-2 font-medium">Assignees</th>}
+                {show("assignees") && <th className="w-40 px-2 font-medium max-md:hidden">Assignees</th>}
                 {show("due") && header("due", "Due", "w-36")}
                 {show("estimate") && header("estimate", "Estimate", "w-24")}
                 {fields.map((f) => (
-                  <th key={f.id} className="w-32 px-2 font-medium">
+                  <th key={f.id} className="w-32 px-2 font-medium max-md:hidden">
                     {f.name}
                   </th>
                 ))}
@@ -199,7 +202,7 @@ export function TaskList({
                     aria-rowindex={index + 2}
                     className="border-b border-line last:border-0 hover:bg-sunken/50"
                   >
-                    <td className="px-2">
+                    <td className="pr-2 pl-3">
                       <input
                         type="checkbox"
                         aria-label={`Select ${t.key}`}
@@ -209,15 +212,16 @@ export function TaskList({
                         }
                       />
                     </td>
-                    <td className="key px-2">{t.key}</td>
-                    <td className="px-2 py-1">
+                    <td className="key px-2 max-md:hidden">{t.key}</td>
+                    <td className="px-2 py-1 max-md:py-2.5">
                       <button className="text-left font-medium hover:underline" onClick={() => open(t.id)}>
                         {t.title}
                       </button>
                       {t.parentId && <span className="chip ml-2">Subtask</span>}
+                      <Summary task={t} status={statuses.find((s) => s.id === t.statusId)} />
                     </td>
                     {show("status") && (
-                      <td className="px-2">
+                      <td className="px-2 max-md:hidden">
                         <Select
                           value={t.statusId}
                           disabled={!editable}
@@ -233,7 +237,7 @@ export function TaskList({
                       </td>
                     )}
                     {show("priority") && (
-                      <td className="px-2">
+                      <td className="px-2 max-md:hidden">
                         <PrioritySelect
                           value={t.priority}
                           disabled={!editable}
@@ -242,7 +246,7 @@ export function TaskList({
                       </td>
                     )}
                     {show("assignees") && (
-                      <td className="px-2">
+                      <td className="px-2 max-md:hidden">
                         <AssigneePicker
                           value={t.assigneeIds}
                           disabled={!editable}
@@ -251,7 +255,7 @@ export function TaskList({
                       </td>
                     )}
                     {show("due") && (
-                      <td className="px-2">
+                      <td className="px-2 max-md:hidden">
                         {editable ? (
                           <Input
                             type="date"
@@ -265,10 +269,12 @@ export function TaskList({
                       </td>
                     )}
                     {show("estimate") && (
-                      <td className="px-2 text-muted">{t.estimateHours !== null ? `${t.estimateHours}h` : ""}</td>
+                      <td className="px-2 text-muted tabular-nums max-md:hidden">
+                        {t.estimateHours !== null ? `${t.estimateHours}h` : ""}
+                      </td>
                     )}
                     {fields.map((f) => (
-                      <td key={f.id} className="px-2 text-muted">
+                      <td key={f.id} className="px-2 text-muted max-md:hidden">
                         {showField(f, t.fields?.[f.id])}
                       </td>
                     ))}
@@ -281,5 +287,26 @@ export function TaskList({
         </div>
       )}
     </div>
+  );
+}
+
+/** The other columns, folded under the title where there is no room for them. */
+function Summary({ task, status }: { task: Task; status?: Status }) {
+  const overdue = task.dueDate && task.dueDate < today() && task.category !== "DONE";
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted md:hidden">
+      <span className="inline-flex items-center gap-1">
+        <PriorityIcon priority={task.priority} />
+        <span className="key">{task.key}</span>
+      </span>
+      {status && (
+        <span className="inline-flex items-center gap-1">
+          <Dot color={status.color} className="size-2!" />
+          {status.name}
+        </span>
+      )}
+      {task.dueDate && <span className={overdue ? "font-medium text-danger" : ""}>{shortDate(task.dueDate)}</span>}
+      <AvatarStack ids={task.assigneeIds} size={18} />
+    </span>
   );
 }

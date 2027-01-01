@@ -4,7 +4,7 @@ import { Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Avatar, Button, ConfirmButton, cx, Field, Input, Page, Select, Skeleton } from "@/components/ui";
+import { Avatar, Button, ConfirmButton, cx, Field, Input, Page, Segmented, Select, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { shortDate } from "@/lib/format";
 import { useAction, useMe, useMembers, useWorkspace, useWsId, useWsQuery } from "@/lib/queries";
@@ -55,11 +55,19 @@ export default function TeamPage() {
   return (
     <Page
       title="Team"
-      actions={(["members", "workload"] as const).map((t) => (
-        <Button key={t} variant={tab === t ? "primary" : undefined} aria-pressed={tab === t} onClick={() => setTab(t)}>
-          {t === "members" ? "Members" : "Workload"}
-        </Button>
-      ))}
+      actions={
+        <Segmented
+          label="View"
+          value={tab}
+          options={
+            [
+              ["members", "Members"],
+              ["workload", "Workload"],
+            ] as const
+          }
+          onChange={setTab}
+        />
+      }
     >
       {tab === "members" ? (
         <div className="max-w-4xl space-y-8 p-4 sm:p-6">
@@ -124,58 +132,69 @@ export default function TeamPage() {
           )}
           <section>
             <h2 className="mb-2 font-semibold">{members.data!.length} people</h2>
-            {members.data!.map((m) => {
-              const manageable = m.userId !== myId && canManageMember(role, m.role);
-              return (
-                <div key={m.userId} className="row flex-wrap border-b border-line py-2">
-                  <Avatar id={m.userId} name={m.name} size={30} image={m.hasAvatar} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">
-                      {m.name} {m.userId === myId && <span className="text-faint">(you)</span>}
-                    </p>
-                    <p className="truncate text-xs text-muted">{m.email}</p>
+            <div className="quiet rounded-lg border border-line bg-surface">
+              {members.data!.map((m) => {
+                const manageable = m.userId !== myId && canManageMember(role, m.role);
+                return (
+                  <div key={m.userId} className="row flex-wrap border-b border-line px-3 py-2.5 last:border-0">
+                    <Avatar id={m.userId} name={m.name} size={30} image={m.hasAvatar} />
+                    {/* The name keeps its width on a phone; the controls wrap below it. */}
+                    <div className="min-w-0 flex-[1_1_180px]">
+                      <p className="truncate font-medium">
+                        {m.name} {m.userId === myId && <span className="text-faint">(you)</span>}
+                      </p>
+                      <p className="truncate text-xs text-muted">{m.email}</p>
+                    </div>
+                    <div className="row ml-auto">
+                      {m.userId !== myId && m.role !== "GUEST" && role !== "GUEST" && (
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            void api<{ id: string }>(`/w/${ws}/dms`, {
+                              method: "POST",
+                              body: { userId: m.userId },
+                            }).then((c) => router.push(`/w/${ws}/messages?channel=${c.id}`))
+                          }
+                        >
+                          Message
+                        </Button>
+                      )}
+                      {manageable ? (
+                        <>
+                          <Select
+                            className="w-28! capitalize"
+                            value={m.role}
+                            aria-label={`Role of ${m.name}`}
+                            onChange={(e) =>
+                              call.mutate({
+                                path: `/members/${m.userId}`,
+                                method: "PATCH",
+                                body: { role: e.target.value },
+                              })
+                            }
+                          >
+                            {WORKSPACE_ROLES.filter((r) => canManageMember(role, m.role, r)).map((r) => (
+                              <option key={r} value={r}>
+                                {r.toLowerCase()}
+                              </option>
+                            ))}
+                          </Select>
+                          <ConfirmButton
+                            variant="quiet-danger"
+                            label="Remove them?"
+                            onConfirm={() => call.mutate({ path: `/members/${m.userId}`, method: "DELETE" })}
+                          >
+                            Remove
+                          </ConfirmButton>
+                        </>
+                      ) : (
+                        <span className="chip capitalize">{m.role.toLowerCase()}</span>
+                      )}
+                    </div>
                   </div>
-                  {m.userId !== myId && m.role !== "GUEST" && role !== "GUEST" && (
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        void api<{ id: string }>(`/w/${ws}/dms`, { method: "POST", body: { userId: m.userId } }).then(
-                          (c) => router.push(`/w/${ws}/messages?channel=${c.id}`),
-                        )
-                      }
-                    >
-                      Message
-                    </Button>
-                  )}
-                  {manageable ? (
-                    <>
-                      <Select
-                        className="w-32!"
-                        value={m.role}
-                        aria-label={`Role of ${m.name}`}
-                        onChange={(e) =>
-                          call.mutate({ path: `/members/${m.userId}`, method: "PATCH", body: { role: e.target.value } })
-                        }
-                      >
-                        {WORKSPACE_ROLES.filter((r) => canManageMember(role, m.role, r)).map((r) => (
-                          <option key={r} value={r}>
-                            {r.toLowerCase()}
-                          </option>
-                        ))}
-                      </Select>
-                      <ConfirmButton
-                        label="Remove them?"
-                        onConfirm={() => call.mutate({ path: `/members/${m.userId}`, method: "DELETE" })}
-                      >
-                        Remove
-                      </ConfirmButton>
-                    </>
-                  ) : (
-                    <span className="chip">{m.role.toLowerCase()}</span>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </section>
         </div>
       ) : !workload.data ? (

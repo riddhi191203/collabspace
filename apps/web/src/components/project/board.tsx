@@ -18,7 +18,16 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronRight, CircleSlash, CloudOff, ListChecks, MessageSquare, MoreHorizontal, Plus } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  CircleSlash,
+  CloudOff,
+  ListChecks,
+  MessageSquare,
+  MoreHorizontal,
+  Plus,
+} from "lucide-react";
 import { useState } from "react";
 import { PRIORITY_LABEL, shortDate, today } from "@/lib/format";
 import { useLabels, useMemberMap, useTaskWrites } from "@/lib/queries";
@@ -26,59 +35,73 @@ import { useSync } from "@/lib/offline";
 import type { Status, Task } from "@/lib/types";
 import { AvatarStack } from "../pickers";
 import { useOpenTask } from "../task-drawer";
-import { Button, cx, Dot, Input, Menu, PriorityIcon, Select } from "../ui";
+import { Button, cx, Dot, Input, Menu, PriorityIcon } from "../ui";
 
 export function TaskCard({ task, dragging }: { task: Task; dragging?: boolean }) {
   const labels = useLabels().data ?? [];
   const overdue = task.dueDate && task.dueDate < today() && task.category !== "DONE";
+  const meta = "inline-flex items-center gap-1 whitespace-nowrap";
   return (
     <div
       className={cx(
-        "rounded-lg border border-line bg-surface p-2.5 text-left",
+        "rounded-lg border border-line bg-surface p-3 text-left transition-[border-color,box-shadow] duration-100 group-hover:border-line-strong group-hover:shadow-sm",
         dragging && "rotate-1 shadow-lg",
         task.pending && "border-dashed",
       )}
     >
-      <div className="row justify-between">
-        <span className="key">{task.key}</span>
-        <AvatarStack ids={task.assigneeIds} size={18} />
-      </div>
-      <p className="mt-0.5 text-[13px] leading-snug font-medium break-words">{task.title}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-        <PriorityIcon priority={task.priority} />
-        {task.pending && (
-          <span className="chip text-warn!">
-            <CloudOff size={11} /> Not synced
+      <p
+        className={cx(
+          "pr-5 text-[13px] leading-snug font-medium break-words pointer-coarse:pr-9",
+          task.category === "DONE" && "text-muted",
+        )}
+      >
+        {task.title}
+      </p>
+      <div className="mt-2 flex items-end gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+          <span className={meta}>
+            <PriorityIcon priority={task.priority} />
+            <span className="key">{task.key}</span>
           </span>
-        )}
-        {task.blocked && (
-          <span className="chip text-danger!">
-            <CircleSlash size={11} /> Blocked
-          </span>
-        )}
-        {task.dueDate && (
-          <span className={cx("chip", overdue && "border-danger/40! text-danger!")}>{shortDate(task.dueDate)}</span>
-        )}
-        {task.subtaskCount > 0 && (
-          <span className="chip">
-            <ListChecks size={11} />
-            {task.subtaskDone}/{task.subtaskCount}
-          </span>
-        )}
-        {task.commentCount > 0 && (
-          <span className="chip">
-            <MessageSquare size={11} />
-            {task.commentCount}
-          </span>
-        )}
-        {labels
-          .filter((l) => task.labelIds.includes(l.id))
-          .map((l) => (
-            <span key={l.id} className="chip">
-              <Dot color={l.color} className="size-1.5!" />
-              {l.name}
+          {task.pending && (
+            <span className={cx(meta, "text-warn")}>
+              <CloudOff size={12} /> Not synced
             </span>
-          ))}
+          )}
+          {task.blocked && (
+            <span className={cx(meta, "font-medium text-danger")}>
+              <CircleSlash size={12} /> Blocked
+            </span>
+          )}
+          {task.dueDate && (
+            <span className={cx(meta, overdue && "font-medium text-danger")}>
+              <CalendarDays size={12} aria-hidden />
+              {shortDate(task.dueDate)}
+              {overdue && <span className="sr-only">, overdue</span>}
+            </span>
+          )}
+          {task.subtaskCount > 0 && (
+            <span className={meta}>
+              <ListChecks size={12} />
+              {task.subtaskDone}/{task.subtaskCount}
+            </span>
+          )}
+          {task.commentCount > 0 && (
+            <span className={meta}>
+              <MessageSquare size={12} />
+              {task.commentCount}
+            </span>
+          )}
+          {labels
+            .filter((l) => task.labelIds.includes(l.id))
+            .map((l) => (
+              <span key={l.id} className={meta}>
+                <Dot color={l.color} className="size-2!" />
+                {l.name}
+              </span>
+            ))}
+        </div>
+        <AvatarStack ids={task.assigneeIds} size={20} />
       </div>
     </div>
   );
@@ -109,6 +132,7 @@ function SortableCard({
       <div
         {...attributes}
         {...listeners}
+        className="rounded-lg"
         onClick={() => !task.pending && open(task.id)}
         onKeyDown={(e) => {
           if (e.key === "Enter") open(task.id);
@@ -119,11 +143,14 @@ function SortableCard({
       </div>
       {!disabled && !task.pending && (
         // Keyboard and touch alternative to dragging.
-        <div className="absolute right-1.5 bottom-1.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+        <div className="absolute top-1.5 right-1.5 pointer-coarse:top-0.5 pointer-coarse:right-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
           <Menu
             trigger={
-              <button className="btn btn-icon h-6! w-6!" aria-label={`Move ${task.key}`}>
-                <MoreHorizontal size={13} />
+              <button
+                className="btn btn-ghost btn-icon h-6! w-6! bg-surface! text-faint"
+                aria-label={`Move ${task.key}`}
+              >
+                <MoreHorizontal size={14} />
               </button>
             }
             items={statuses
@@ -165,7 +192,7 @@ function Column({
     return (
       <button
         onClick={onToggle}
-        className="flex w-9 shrink-0 flex-col items-center gap-2 rounded-lg bg-sunken py-2"
+        className="flex w-9 shrink-0 flex-col items-center gap-2 self-stretch rounded-lg bg-sunken py-2"
         aria-label={`Expand ${status.name}`}
       >
         <ChevronRight size={14} />
@@ -179,34 +206,39 @@ function Column({
       ref={setNodeRef}
       aria-label={status.name}
       className={cx(
-        "flex w-[272px] shrink-0 flex-col xl:min-w-[208px] xl:max-w-[320px] xl:shrink xl:flex-1 rounded-[10px] bg-sunken/70 p-1.5",
-        isOver && "ring-2 ring-accent/50",
+        "flex w-[min(272px,82vw)] shrink-0 snap-start flex-col rounded-lg transition-colors xl:min-w-[208px] xl:max-w-[320px] xl:shrink xl:flex-1",
+        isOver && "bg-accent-soft/60",
       )}
     >
-      <header className="row mb-1.5 px-1">
+      <header className="sticky top-0 z-[1] flex items-center gap-2 bg-bg pb-2 pl-1">
         <Dot color={status.color} />
         <button onClick={onToggle} className="text-[13px] font-semibold" title="Collapse column">
           {status.name}
         </button>
-        <span className="key">{tasks.length}</span>
+        <span className="text-xs text-faint tabular-nums">{tasks.length}</span>
         <span className="flex-1" />
         {editable && (
           <button
             onClick={() => setAdding(true)}
             aria-label={`Add task to ${status.name}`}
-            className="text-muted hover:text-ink"
+            className="btn btn-ghost btn-icon h-6! w-6! text-muted"
           >
             <Plus size={15} />
           </button>
         )}
       </header>
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-        <ul className="min-h-10 space-y-1.5">
+        <ul className={cx("space-y-2", !(adding && tasks.length === 0) && "min-h-10")}>
           {tasks.map((t) => (
             <SortableCard key={t.id} task={t} disabled={!editable} statuses={statuses} onMove={(s) => onMove(t, s)} />
           ))}
         </ul>
       </SortableContext>
+      {tasks.length === 0 && !adding && (
+        <p className="-mt-10 flex h-10 items-center justify-center rounded-lg border border-dashed border-line-strong text-xs text-faint">
+          No tasks
+        </p>
+      )}
       {adding && (
         <form
           className="mt-1.5"
@@ -231,24 +263,25 @@ function Column({
   );
 }
 
-type Lane = "none" | "assignee" | "priority";
+export type Lane = "none" | "assignee" | "priority";
 
 export function Board({
   projectId,
   statuses,
   tasks,
   editable,
+  lanes,
 }: {
   projectId: string;
   statuses: Status[];
   tasks: Task[];
   editable: boolean;
+  lanes: Lane;
 }) {
   const writes = useTaskWrites();
   const members = useMemberMap();
   const queued = useSync((s) => s.queued);
   const [collapsed, setCollapsed] = useState<string[]>([]);
-  const [lanes, setLanes] = useState<Lane>("none");
   const [active, setActive] = useState<Task | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -314,20 +347,6 @@ export function Board({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="row px-4 pt-3 sm:px-6">
-        <span className="text-xs text-muted">Swimlanes</span>
-        <Select
-          className="w-36!"
-          value={lanes}
-          onChange={(e) => setLanes(e.target.value as Lane)}
-          aria-label="Group into swimlanes"
-        >
-          <option value="none">None</option>
-          <option value="assignee">Assignee</option>
-          <option value="priority">Priority</option>
-        </Select>
-        <span className="key max-sm:hidden">Drag cards, or focus one and press Space</span>
-      </div>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -335,11 +354,16 @@ export function Board({
         onDragEnd={onDragEnd}
         onDragCancel={() => setActive(null)}
       >
-        <div className="scroll-thin min-h-0 flex-1 overflow-auto px-4 py-3 sm:px-6">
+        <div
+          className={cx(
+            "scroll-thin min-h-0 flex-1 scroll-pl-4 overflow-auto px-4 py-3 sm:scroll-pl-6 sm:px-6",
+            !active && "max-sm:snap-x max-sm:snap-mandatory",
+          )}
+        >
           {laneKeys.map((lane) => (
             <div key={lane} className="mb-4">
               {lanes !== "none" && <h3 className="mb-1.5 text-[13px] font-semibold">{laneName(lane)}</h3>}
-              <div className="flex min-w-max items-start gap-2.5 xl:min-w-0">
+              <div className="flex min-w-max items-start gap-3 xl:min-w-0">
                 {statuses.map((status) => (
                   <Column
                     key={status.id}

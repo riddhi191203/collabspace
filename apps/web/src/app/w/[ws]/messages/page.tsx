@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { can } from "@collabspace/shared";
 import { ArrowLeft, BellOff, Hash, Lock, MessageSquare, Pin, Plus, Send, SmilePlus, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MentionInput, mentionsIn, MentionText } from "@/components/comments";
 import { FileList, UploadButton } from "@/components/files";
@@ -52,8 +52,9 @@ function Messages() {
       aria-current={c.id === current?.id ? "page" : undefined}
       className={cx(
         "row w-full rounded-md px-2 py-1.5 text-left text-[13px]",
-        c.id === current?.id ? "bg-accent-soft text-accent" : "hover:bg-sunken",
-        c.unread > 0 && !c.muted && "font-bold",
+        "min-h-8 pointer-coarse:min-h-11",
+        c.id === current?.id ? "bg-sunken font-medium" : "text-muted hover:bg-sunken/70 hover:text-ink",
+        c.unread > 0 && !c.muted && "font-semibold text-ink!",
       )}
     >
       {c.kind === "DIRECT" ? (
@@ -77,7 +78,7 @@ function Messages() {
     <div className="flex h-full min-h-0">
       <aside
         className={cx(
-          "scroll-thin w-full shrink-0 overflow-y-auto border-r border-line p-2 sm:w-56",
+          "scroll-thin w-full shrink-0 overflow-y-auto border-r border-line bg-surface p-2 sm:w-60",
           chosen && "max-sm:hidden",
         )}
         aria-label="Channels"
@@ -85,7 +86,11 @@ function Messages() {
         <div className="row justify-between px-2 py-1">
           <span className="text-xs font-medium text-faint">Channels</span>
           {allowed && (
-            <button aria-label="New channel" onClick={() => setCreating(true)}>
+            <button
+              className="btn btn-ghost btn-icon h-6! w-6! text-muted"
+              aria-label="New channel"
+              onClick={() => setCreating(true)}
+            >
               <Plus size={14} />
             </button>
           )}
@@ -96,7 +101,7 @@ function Messages() {
           {allowed && (
             <Menu
               trigger={
-                <button aria-label="New direct message">
+                <button className="btn btn-ghost btn-icon h-6! w-6! text-muted" aria-label="New direct message">
                   <Plus size={14} />
                 </button>
               }
@@ -201,7 +206,7 @@ function Conversation({ channel, onBack }: { channel: Channel; onBack: () => voi
   return (
     <div className="flex h-full min-h-0">
       <div className={cx("flex min-w-0 flex-1 flex-col", thread && "max-lg:hidden")}>
-        <header className="row h-11 shrink-0 border-b border-line px-3">
+        <header className="row h-12 shrink-0 border-b border-line bg-surface px-3">
           <Button icon variant="ghost" className="sm:hidden!" aria-label="All channels" onClick={onBack}>
             <ArrowLeft size={15} />
           </Button>
@@ -226,28 +231,59 @@ function Conversation({ channel, onBack }: { channel: Channel; onBack: () => voi
           </div>
         )}
         <div
-          className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-2"
+          className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-2"
           role="log"
           aria-live="polite"
           aria-label="Messages"
         >
-          {feed.hasNextPage && (
-            <Button
-              className="mx-auto mb-2 flex!"
-              busy={feed.isFetchingNextPage}
-              onClick={() => void feed.fetchNextPage()}
-            >
-              Load earlier messages
-            </Button>
-          )}
-          {feed.isPending ? (
-            <Skeleton rows={4} />
-          ) : messages.length === 0 ? (
-            <p className="py-8 text-muted">This is the start of the conversation.</p>
-          ) : (
-            messages.map((m) => <Row key={m.id} channel={channel} message={m} onThread={() => setThread(m)} />)
-          )}
-          <div ref={end} />
+          {/* A short conversation rests on the composer rather than floating at the top. */}
+          <div className="mt-auto">
+            {feed.hasNextPage && (
+              <Button
+                className="mx-auto mb-2 flex!"
+                busy={feed.isFetchingNextPage}
+                onClick={() => void feed.fetchNextPage()}
+              >
+                Load earlier messages
+              </Button>
+            )}
+            {feed.isPending ? (
+              <Skeleton rows={4} />
+            ) : messages.length === 0 ? (
+              <Empty
+                icon={<MessageSquare size={18} />}
+                title="This is the start"
+                body="Say hello, or share what you are working on."
+              />
+            ) : (
+              messages.map((m, i) => {
+                const prev = messages[i - 1];
+                const day = new Date(m.createdAt).toDateString();
+                const newDay = !prev || new Date(prev.createdAt).toDateString() !== day;
+                const follows =
+                  !newDay &&
+                  !!prev &&
+                  prev.authorId === m.authorId &&
+                  !m.pinned &&
+                  Date.parse(m.createdAt) - Date.parse(prev.createdAt) < 5 * 60_000;
+                return (
+                  <Fragment key={m.id}>
+                    {newDay && (
+                      <p className="my-2 flex items-center gap-3 text-xs font-medium text-faint before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+                        {new Date(m.createdAt).toLocaleDateString(undefined, {
+                          weekday: "short",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </p>
+                    )}
+                    <Row channel={channel} message={m} follows={follows} onThread={() => setThread(m)} />
+                  </Fragment>
+                );
+              })
+            )}
+            <div ref={end} />
+          </div>
         </div>
         <Composer channel={channel} />
       </div>
@@ -285,7 +321,17 @@ function Thread({ channel, root, onClose }: { channel: Channel; root: Message; o
   );
 }
 
-function Row({ channel, message: m, onThread }: { channel: Channel; message: Message; onThread?: () => void }) {
+function Row({
+  channel,
+  message: m,
+  onThread,
+  follows,
+}: {
+  channel: Channel;
+  message: Message;
+  onThread?: () => void;
+  follows?: boolean;
+}) {
   const members = useMemberMap();
   const me = useMe().data!.user;
   const [editing, setEditing] = useState<string | null>(null);
@@ -306,17 +352,19 @@ function Row({ channel, message: m, onThread }: { channel: Channel; message: Mes
   const react = (emoji: string) => call.mutate({ path: "/reactions", body: { emoji } });
 
   return (
-    <div className="group flex gap-2.5 rounded-md px-1 py-1.5 hover:bg-sunken/60">
-      <Avatar id={m.authorId ?? "former"} name={name} size={28} />
+    <div
+      className={cx(
+        "group relative flex gap-2.5 rounded-md px-1 hover:bg-sunken/60",
+        follows ? "py-0.5" : "mt-1.5 py-1",
+      )}
+    >
+      {follows ? <span className="w-8 shrink-0" /> : <Avatar id={m.authorId ?? "former"} name={name} size={32} />}
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted">
-          <span className="font-semibold text-ink">{name}</span>{" "}
-          {new Date(m.createdAt).toLocaleString(undefined, {
-            month: "short",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+        <p className={follows ? "sr-only" : "text-xs text-faint"}>
+          <span className="text-[13px] font-semibold text-ink">{name}</span>{" "}
+          <time dateTime={m.createdAt} title={new Date(m.createdAt).toLocaleString()}>
+            {new Date(m.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+          </time>
           {m.editedAt && " (edited)"}
           {m.pinned && " · pinned"}
         </p>
@@ -349,7 +397,7 @@ function Row({ channel, message: m, onThread }: { channel: Channel; message: Mes
             <FileList files={m.attachments} canDelete={m.authorId === me.id} />
           </div>
         )}
-        <div className="row mt-0.5 flex-wrap">
+        <div className="row flex-wrap empty:hidden not-empty:mt-0.5">
           {[...grouped].map(([emoji, users]) => (
             <button
               key={emoji}
@@ -369,7 +417,7 @@ function Row({ channel, message: m, onThread }: { channel: Channel; message: Mes
         </div>
       </div>
       {!m.deletedAt && (
-        <div className="row h-6 self-start opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+        <div className="row h-7 self-start rounded-md text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-fine:absolute pointer-fine:-top-3 pointer-fine:right-2 pointer-fine:border pointer-fine:border-line pointer-fine:bg-surface pointer-fine:px-2 pointer-coarse:opacity-100">
           <Menu
             trigger={
               <button aria-label="Add reaction">
@@ -437,7 +485,7 @@ function Composer({ channel, parentId = null }: { channel: Channel; parentId?: s
   };
 
   return (
-    <div className="shrink-0 border-t border-line p-2">
+    <div className="shrink-0 px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
       {sending && <p className="px-1 pb-1 text-xs text-faint">Sending: {sending.slice(0, 80)}</p>}
       {failed && (
         <div className="row mb-1 rounded-md bg-danger-soft px-2 py-1 text-xs text-danger">
@@ -445,8 +493,8 @@ function Composer({ channel, parentId = null }: { channel: Channel; parentId?: s
           <Button onClick={() => void send(failed.body, failed.clientId)}>Retry</Button>
         </div>
       )}
-      <div className="flex items-end gap-2">
-        <div className="flex-1">
+      <div className="flex items-end gap-1 rounded-lg border border-line-strong bg-surface p-1 focus-within:border-accent">
+        <div className="min-w-0 flex-1 [&_textarea]:border-0! [&_textarea]:bg-transparent! [&_textarea]:outline-none!">
           <MentionInput
             value={draft}
             onChange={setDraft}
@@ -457,7 +505,7 @@ function Composer({ channel, parentId = null }: { channel: Channel; parentId?: s
           />
         </div>
         <Button
-          variant="primary"
+          variant={draft.trim() ? "primary" : "ghost"}
           icon
           aria-label="Send"
           disabled={!draft.trim()}

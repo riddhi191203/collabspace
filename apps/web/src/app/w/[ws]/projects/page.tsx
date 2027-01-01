@@ -1,6 +1,6 @@
 "use client";
 import { can } from "@collabspace/shared";
-import { Lock, Plus, Star } from "lucide-react";
+import { KanbanSquare, Lock, Plus, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -47,6 +47,7 @@ function Projects() {
     >
       {list.length === 0 ? (
         <Empty
+          icon={<KanbanSquare size={18} />}
           title={archived ? "Nothing archived" : "No projects yet"}
           body={
             allowed
@@ -63,51 +64,58 @@ function Projects() {
           }
         />
       ) : (
-        <div className="overflow-x-auto px-2 sm:px-6">
-          <table className="w-full min-w-[620px] text-left">
-            <thead className="border-b border-line text-xs text-muted">
+        <div className="sm:p-6">
+          <table className="w-full table-fixed border-b border-line bg-surface text-left sm:border-separate sm:border-spacing-0 sm:overflow-hidden sm:rounded-lg sm:border sm:[&_td]:border-t sm:[&_td]:border-line">
+            <thead className="text-xs text-muted">
               <tr>
-                <th className="py-2 font-medium">Project</th>
-                <th className="font-medium">State</th>
-                <th className="w-52 font-medium">Progress</th>
-                <th className="font-medium">Target</th>
-                <th className="font-medium">Your role</th>
+                <th className="px-4 py-2 font-medium">Project</th>
+                <th className="w-24 font-medium max-md:hidden">State</th>
+                <th className="w-28 font-medium sm:w-52">Progress</th>
+                <th className="w-24 font-medium max-sm:hidden">Target</th>
+                <th className="w-24 font-medium max-lg:hidden">Your role</th>
               </tr>
             </thead>
             <tbody>
               {list.map((p) => (
-                <tr key={p.id} className="border-b border-line hover:bg-sunken/60">
-                  <td className="py-3">
-                    <Link href={`/w/${ws}/p/${p.id}`} className="row">
+                <tr
+                  key={p.id}
+                  onClick={() => router.push(`/w/${ws}/p/${p.id}`)}
+                  className="cursor-pointer hover:bg-sunken/60 max-sm:border-t max-sm:border-line"
+                >
+                  <td className="px-4 py-3">
+                    <Link href={`/w/${ws}/p/${p.id}`} onClick={(e) => e.stopPropagation()} className="row">
                       <Dot color={p.color} />
-                      <span className="font-semibold">{p.name}</span>
-                      <span className="key">{p.key}</span>
+                      <span className="truncate font-semibold">{p.name}</span>
+                      <span className="key max-sm:hidden">{p.key}</span>
                       {p.isPrivate && <Lock size={12} className="text-faint" aria-label="Private" />}
                       {p.favorite && (
                         <Star size={12} className="fill-[#d97706] text-[#d97706]" aria-label="Favourite" />
                       )}
                     </Link>
-                    {p.description && <p className="max-w-md truncate pl-4.5 text-xs text-muted">{p.description}</p>}
+                    {p.description && <p className="truncate pl-4.5 text-xs text-muted">{p.description}</p>}
                   </td>
-                  <td className="text-[13px] capitalize">{p.state.toLowerCase()}</td>
-                  <td>
-                    <div className="row">
-                      <span className="h-1.5 w-32 overflow-hidden rounded-full bg-sunken">
-                        <span
-                          className="block h-full"
-                          style={{
-                            width: `${p.taskCount ? (p.doneCount / p.taskCount) * 100 : 0}%`,
-                            background: p.color,
-                          }}
-                        />
-                      </span>
-                      <span className="key">
-                        {p.doneCount}/{p.taskCount}
-                      </span>
-                    </div>
+                  <td className="text-[13px] text-muted capitalize max-md:hidden">{p.state.toLowerCase()}</td>
+                  <td className="pr-4">
+                    {p.taskCount ? (
+                      <div className="row">
+                        <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-sunken">
+                          <span
+                            className="block h-full"
+                            style={{ width: `${(p.doneCount / p.taskCount) * 100}%`, background: p.color }}
+                          />
+                        </span>
+                        <span className="key w-9 shrink-0 text-right">
+                          {p.doneCount}/{p.taskCount}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-faint">No tasks yet</span>
+                    )}
                   </td>
-                  <td className="text-[13px] text-muted">{p.targetDate ? shortDate(p.targetDate) : "Not set"}</td>
-                  <td className="text-[13px] text-muted capitalize">{p.role.toLowerCase()}</td>
+                  <td className="text-[13px] text-muted max-sm:hidden">
+                    {p.targetDate ? shortDate(p.targetDate) : "Not set"}
+                  </td>
+                  <td className="text-[13px] text-muted capitalize max-lg:hidden">{p.role.toLowerCase()}</td>
                 </tr>
               ))}
             </tbody>

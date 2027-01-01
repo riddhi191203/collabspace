@@ -94,7 +94,10 @@
     @apply inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-[13px] font-medium whitespace-nowrap transition-[background-color,transform,opacity] duration-150 select-none;
   }
   .btn:hover:not(:disabled) {
-    @apply bg-sunken;
+    @apply border-faint/60 bg-sunken;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    @apply border-transparent;
   }
   .btn:active:not(:disabled) {
     transform: translateY(1px);
@@ -115,6 +118,15 @@
   .btn-danger {
     @apply border-danger/40 text-danger;
   }
+  .btn-danger:hover:not(:disabled) {
+    @apply border-danger/60 bg-danger-soft;
+  }
+  .btn-quiet-danger {
+    @apply border-transparent bg-transparent text-muted;
+  }
+  .btn-quiet-danger:hover:not(:disabled) {
+    @apply border-transparent bg-danger-soft text-danger;
+  }
   .btn-lg {
     @apply h-11 px-5 text-[15px];
   }
@@ -123,6 +135,72 @@
   }
   .input {
     @apply h-8 w-full min-w-0 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] placeholder:text-faint;
+  }
+  .input:hover:not(:disabled):not(:focus) {
+    @apply border-faint/60;
+  }
+  .input:focus-visible {
+    outline-offset: 0;
+    @apply border-accent;
+  }
+  /* Looks like text until pointed at: for values edited in place. */
+  .quiet .input,
+  .input.quiet {
+    @apply border-transparent bg-transparent;
+  }
+  .quiet .input:hover:not(:disabled),
+  .input.quiet:hover:not(:disabled) {
+    @apply border-transparent bg-sunken;
+  }
+  .quiet .input:disabled {
+    @apply cursor-default;
+  }
+  select.input {
+    appearance: none;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237d8496' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 7px center;
+    padding-right: 24px;
+  }
+  .quiet select.input {
+    background-image: none;
+    padding-right: 10px;
+  }
+  /* A filter bar: borderless like the above, but keeping the arrows that say these open. */
+  .filters .input {
+    @apply border-transparent bg-transparent;
+  }
+  .filters .input:hover:not(:disabled) {
+    @apply border-transparent bg-sunken;
+  }
+  /* One choice out of a few, shown side by side. */
+  .seg {
+    @apply inline-flex shrink-0 gap-0.5 rounded-lg bg-sunken p-0.5;
+  }
+  .seg > button {
+    @apply h-7 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap text-muted;
+  }
+  .seg > button:hover {
+    @apply text-ink;
+  }
+  .seg > button[aria-pressed="true"] {
+    @apply bg-surface text-ink;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+  }
+  .menu {
+    @apply rounded-lg border border-line bg-surface p-1;
+    box-shadow: var(--shadow);
+  }
+  .menu-item {
+    @apply flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] outline-none;
+  }
+  .menu-item[data-highlighted],
+  .menu-item:hover {
+    @apply bg-sunken;
+  }
+  .section-title {
+    @apply text-[13px] font-semibold;
   }
   textarea.input {
     @apply h-auto py-2 leading-relaxed;
@@ -175,6 +253,88 @@
 }
 .anim-pop {
   animation: pop-in 0.12s ease-out;
+}
+
+/* Comfortable targets for fingers. */
+@media (pointer: coarse) {
+  .btn,
+  .input,
+  .seg > button,
+  .menu-item {
+    min-height: 40px;
+  }
+  .btn-icon {
+    min-width: 40px;
+  }
+}
+
+/* Where the browser allows it, the open list is ours too; elsewhere it stays the native one. */
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    select.input,
+    select.input::picker(select) {
+      appearance: base-select;
+    }
+    select.input {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+      min-height: 0;
+      background-image: none;
+      padding-right: 8px;
+    }
+    select.input::picker-icon {
+      content: "";
+      margin-left: auto;
+      flex: none;
+      width: 12px;
+      height: 12px;
+      background: var(--faint);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+    .quiet select.input::picker-icon {
+      opacity: 0;
+    }
+    .quiet select.input:hover::picker-icon,
+    .quiet select.input:focus-visible::picker-icon {
+      opacity: 1;
+    }
+    select.input::picker(select) {
+      margin-block: 4px;
+      max-height: 18rem;
+      min-width: max(anchor-size(width), 10rem);
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 4px;
+      box-shadow: var(--shadow);
+    }
+    select.input option {
+      min-height: 0;
+      gap: 8px;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    select.input option:hover,
+    select.input option:focus-visible {
+      background: var(--sunken);
+    }
+    select.input option:checked {
+      font-weight: 600;
+    }
+    select.input option::checkmark {
+      order: 1;
+      margin-left: auto;
+      font-size: 11px;
+    }
+  }
 }
 
 /* Editor */
@@ -289,6 +449,24 @@
   user-select: none;
 }
 
+.quiet input[type="date"][value=""]:not(:focus),
+input.quiet[type="date"][value=""]:not(:focus) {
+  color: transparent;
+}
+/* A calendar button on every row is noise: show it on the one being pointed at. */
+@media (pointer: fine) {
+  .quiet input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+  }
+  .quiet input[type="date"]:hover::-webkit-calendar-picker-indicator,
+  .quiet input[type="date"]:focus::-webkit-calendar-picker-indicator {
+    opacity: 0.7;
+  }
+}
+.autosize {
+  field-sizing: content;
+}
+
 /* Calendar */
 .fc {
   --fc-border-color: var(--line);
@@ -308,11 +486,56 @@
   font-size: 15px;
   font-weight: 600;
 }
+.fc .fc-button {
+  padding: 0.3em 0.75em;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 6px;
+  box-shadow: none !important;
+}
+.fc .fc-button-group {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--sunken);
+}
+.fc .fc-button-group > .fc-button {
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+.fc .fc-button-group > .fc-button:hover {
+  color: var(--ink);
+}
 .fc .fc-button-primary:not(:disabled).fc-button-active {
-  color: var(--accent-ink);
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--ink);
 }
 .fc-event {
   cursor: pointer;
+}
+.fc .fc-h-event {
+  border-width: 0 0 0 3px;
+  border-radius: 4px;
+  padding: 1px 2px;
+}
+.fc .fc-h-event .fc-event-main {
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fc .fc-toolbar-chunk:nth-child(2) {
+    order: -1;
+    width: 100%;
+  }
+  .fc {
+    font-size: 11px;
+  }
 }
 /* Other months stay quieter than this one, but readable. */
 .fc .fc-day-other .fc-daygrid-day-top {

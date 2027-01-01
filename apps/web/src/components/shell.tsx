@@ -11,6 +11,7 @@ import {
   Home,
   Inbox,
   KanbanSquare,
+  LogOut,
   Menu as MenuIcon,
   MessageSquare,
   PanelLeftClose,
@@ -18,6 +19,7 @@ import {
   Plus,
   Search,
   Settings,
+  SunMoon,
   Timer,
   Users,
   Workflow,
@@ -37,20 +39,36 @@ import { toggleTheme } from "./theme";
 import { TaskConflict } from "./task-conflict";
 import { Avatar, Button, cx, Dialog, Dot, ErrorState, Menu, Skeleton } from "./ui";
 
+// Yours, then the work, then running the workspace.
 const NAV = [
-  ["", "Home", Home],
-  ["my-tasks", "My tasks", CircleCheck],
-  ["inbox", "Inbox", Inbox],
-  ["projects", "Projects", KanbanSquare],
-  ["documents", "Documents", FileText],
-  ["messages", "Messages", MessageSquare],
-  ["calendar", "Calendar", CalendarDays],
-  ["sprints", "Sprints", Timer],
-  ["team", "Team", Users],
-  ["automations", "Automations", Workflow],
-  ["analytics", "Analytics", BarChart3],
-  ["activity", "Activity", Activity],
-  ["settings", "Settings", Settings],
+  [
+    "",
+    [
+      ["", "Home", Home],
+      ["my-tasks", "My tasks", CircleCheck],
+      ["inbox", "Inbox", Inbox],
+    ],
+  ],
+  [
+    "Work",
+    [
+      ["projects", "Projects", KanbanSquare],
+      ["documents", "Documents", FileText],
+      ["messages", "Messages", MessageSquare],
+      ["calendar", "Calendar", CalendarDays],
+      ["sprints", "Sprints", Timer],
+    ],
+  ],
+  [
+    "Manage",
+    [
+      ["team", "Team", Users],
+      ["automations", "Automations", Workflow],
+      ["analytics", "Analytics", BarChart3],
+      ["activity", "Activity", Activity],
+      ["settings", "Settings", Settings],
+    ],
+  ],
 ] as const;
 
 export function Shell({ ws, children }: { ws: string; children: ReactNode }) {
@@ -129,7 +147,7 @@ export function Shell({ ws, children }: { ws: string; children: ReactNode }) {
       </D.Dialog.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 sm:px-3">
+        <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-surface px-2 sm:gap-2 sm:px-3">
           <Button
             variant="ghost"
             icon
@@ -137,12 +155,12 @@ export function Shell({ ws, children }: { ws: string; children: ReactNode }) {
             onClick={() => setMobile(true)}
             aria-label="Open navigation"
           >
-            <MenuIcon size={16} />
+            <MenuIcon size={18} />
           </Button>
           <Button
             variant="ghost"
             icon
-            className="max-md:hidden!"
+            className="text-muted max-md:hidden!"
             onClick={toggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -150,26 +168,50 @@ export function Shell({ ws, children }: { ws: string; children: ReactNode }) {
           </Button>
           <button
             onClick={() => setPalette(true)}
-            className="input flex max-w-72 items-center gap-2 text-left text-faint"
+            className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md bg-sunken px-2.5 text-left text-[13px] text-muted hover:text-ink sm:max-w-80 pointer-coarse:h-10"
           >
-            <Search size={14} /> <span className="flex-1 truncate">Search or run a command</span>
-            <kbd className="key hidden sm:inline">Ctrl K</kbd>
+            <Search size={14} className="shrink-0" />
+            <span className="flex-1 truncate">
+              <span className="max-sm:hidden">Search or run a command</span>
+              <span className="sm:hidden">Search</span>
+            </span>
+            <kbd className="key rounded border border-line bg-surface px-1 max-md:hidden">Ctrl K</kbd>
           </button>
-          <div className="flex-1" />
+          <div className="flex-1 max-sm:hidden" />
+          {me.data.user.isDemo && (
+            <span
+              className="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-medium text-warn"
+              title="Demo workspace: sample data. Email, uploads and invitations are switched off."
+            >
+              Demo<span className="max-sm:hidden"> data</span>
+              <span className="sr-only">: email, uploads and invitations are switched off</span>
+            </span>
+          )}
           <SyncStatus ws={ws} />
           <Presence />
           <InboxBell ws={ws} />
           <Menu
             trigger={
-              <button aria-label="Account menu" className="rounded-full">
+              <button aria-label="Account menu" className="shrink-0 rounded-full">
                 <Avatar id={me.data.user.id} name={me.data.user.name} size={28} image={me.data.user.hasAvatar} />
               </button>
             }
+            header={
+              <>
+                <p className="text-[13px] font-semibold">{me.data.user.name}</p>
+                <p className="max-w-56 truncate text-xs text-muted">{me.data.user.email}</p>
+              </>
+            }
             items={[
-              { label: "Account settings", onSelect: () => router.push(`/w/${ws}/settings?tab=account`) },
-              { label: "Toggle theme", onSelect: toggleTheme },
+              {
+                label: "Account settings",
+                icon: <Settings size={14} />,
+                onSelect: () => router.push(`/w/${ws}/settings?tab=account`),
+              },
+              { label: "Toggle theme", icon: <SunMoon size={14} />, onSelect: toggleTheme },
               {
                 label: "Sign out",
+                icon: <LogOut size={14} />,
                 onSelect: () =>
                   void api("/auth/logout", { method: "POST" })
                     .then(clearOffline)
@@ -178,11 +220,9 @@ export function Shell({ ws, children }: { ws: string; children: ReactNode }) {
             ]}
           />
         </div>
-        {(workspace.archived || me.data.user.isDemo) && (
+        {workspace.archived && (
           <div className="border-b border-line bg-warn-soft px-4 py-1.5 text-xs text-warn">
-            {workspace.archived
-              ? "This workspace is archived and read-only."
-              : "Demo workspace: sample data. Email, uploads and invitations are switched off."}
+            This workspace is archived and read-only.
           </div>
         )}
         <main id="main" className="min-h-0 flex-1">
@@ -200,6 +240,8 @@ function Sidebar({ ws, collapsed }: { ws: string; collapsed: boolean }) {
   const path = usePathname();
   const router = useRouter();
   const projects = useProjects();
+  const unread = useWsQuery<{ unread: number }>(["notifications"], "/notifications").data?.unread ?? 0;
+  const item = "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13px] pointer-coarse:h-10";
   const workspace = me.data!.workspaces.find((w) => w.id === ws)!;
   const guest = workspace.role === "GUEST";
   const staff = workspace.role === "OWNER" || workspace.role === "ADMIN";
@@ -210,7 +252,7 @@ function Sidebar({ ws, collapsed }: { ws: string; collapsed: boolean }) {
   const pinned = (projects.data ?? []).filter((p) => p.favorite && !p.archived);
 
   return (
-    <nav aria-label="Workspace" className="scroll-thin flex h-full flex-col gap-px overflow-y-auto p-2">
+    <nav aria-label="Workspace" className="scroll-thin flex h-full flex-col overflow-y-auto p-2">
       <Menu
         align="start"
         trigger={
@@ -241,41 +283,62 @@ function Sidebar({ ws, collapsed }: { ws: string; collapsed: boolean }) {
           { label: "New workspace…", onSelect: () => router.push("/onboarding?new=1") },
         ]}
       />
-      {NAV.filter(([slug]) => !hidden.has(slug)).map(([slug, label, Icon]) => {
-        const href = slug ? `/w/${ws}/${slug}` : `/w/${ws}`;
-        const active = slug
-          ? path.startsWith(href) || (slug === "projects" && path.startsWith(`/w/${ws}/p/`))
-          : path === href;
-        return (
-          <Link
-            key={label}
-            href={href}
-            title={collapsed ? label : undefined}
-            aria-current={active ? "page" : undefined}
-            className={cx(
-              "relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px]",
-              active ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-sunken hover:text-ink",
-              collapsed && "justify-center",
-            )}
-          >
-            <Icon size={16} className="shrink-0" />
-            {collapsed ? <span className="sr-only">{label}</span> : label}
-          </Link>
-        );
-      })}
+      {NAV.map(([group, entries]) => (
+        <div key={group} className={cx("flex flex-col gap-px", group && "mt-3")}>
+          {group &&
+            (collapsed ? (
+              <hr className="mx-1.5 mb-2 border-line" />
+            ) : (
+              <p className="px-2 pb-1 text-xs font-medium text-faint">{group}</p>
+            ))}
+          {entries
+            .filter(([slug]) => !hidden.has(slug))
+            .map(([slug, label, Icon]) => {
+              const href = slug ? `/w/${ws}/${slug}` : `/w/${ws}`;
+              const active = slug
+                ? path.startsWith(href) || (slug === "projects" && path.startsWith(`/w/${ws}/p/`))
+                : path === href;
+              return (
+                <Link
+                  key={label}
+                  href={href}
+                  title={collapsed ? label : undefined}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(
+                    item,
+                    active ? "bg-sunken font-semibold text-ink" : "text-muted hover:bg-sunken/70 hover:text-ink",
+                    collapsed && "justify-center",
+                  )}
+                >
+                  <Icon size={16} className={cx("shrink-0", active && "text-accent")} />
+                  {collapsed ? <span className="sr-only">{label}</span> : <span className="flex-1">{label}</span>}
+                  {slug === "inbox" && unread > 0 && !collapsed && (
+                    <span className="rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent">
+                      {unread}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+        </div>
+      ))}
       {!collapsed && pinned.length > 0 && (
-        <>
-          <p className="mt-4 mb-1 px-2 text-xs font-medium text-faint">Favourites</p>
+        <div className="mt-3 flex flex-col gap-px">
+          <p className="px-2 pb-1 text-xs font-medium text-faint">Favourites</p>
           {pinned.map((p) => (
             <Link
               key={p.id}
               href={`/w/${ws}/p/${p.id}`}
-              className="flex h-7 items-center gap-2.5 rounded-md px-2 text-[13px] text-muted hover:bg-sunken hover:text-ink"
+              aria-current={path === `/w/${ws}/p/${p.id}` ? "page" : undefined}
+              className={cx(item, "text-muted hover:bg-sunken/70 hover:text-ink")}
             >
-              <Dot color={p.color} /> <span className="truncate">{p.name}</span>
+              <span className="flex w-4 justify-center">
+                <Dot color={p.color} />
+              </span>
+              <span className="truncate">{p.name}</span>
             </Link>
           ))}
-        </>
+        </div>
       )}
     </nav>
   );
@@ -459,20 +522,22 @@ function Palette({ ws, onClose }: { ws: string; onClose: () => void }) {
     router.push(href);
   };
   const base = `/w/${ws}`;
-  const commands: [string, () => void][] = [
-    ["Create task", () => go(`${base}/my-tasks?new=1`)],
-    ["Create project", () => go(`${base}/projects?new=1`)],
-    ["Go to my tasks", () => go(`${base}/my-tasks`)],
-    ["Open notifications", () => go(`${base}/inbox`)],
-    ["Search documents", () => setType("document")],
-    ["Open settings", () => go(`${base}/settings`)],
-    ["Toggle theme", () => (toggleTheme(), onClose())],
+  type Cmd = [string, () => void, ReactNode];
+  const commands: Cmd[] = [
+    ["Create task", () => go(`${base}/my-tasks?new=1`), <Plus key="i" size={15} />],
+    ["Create project", () => go(`${base}/projects?new=1`), <Plus key="i" size={15} />],
+    ["Go to my tasks", () => go(`${base}/my-tasks`), <CircleCheck key="i" size={15} />],
+    ["Open notifications", () => go(`${base}/inbox`), <Inbox key="i" size={15} />],
+    ["Search documents", () => setType("document"), <FileText key="i" size={15} />],
+    ["Open settings", () => go(`${base}/settings`), <Settings key="i" size={15} />],
+    ["Toggle theme", () => (toggleTheme(), onClose()), <SunMoon key="i" size={15} />],
     ...me
       .data!.workspaces.filter((w) => w.id !== ws)
-      .map((w): [string, () => void] => [`Switch to ${w.name}`, () => go(`/w/${w.id}`)]),
-    ...(projects.data ?? []).map((p): [string, () => void] => [
+      .map((w): Cmd => [`Switch to ${w.name}`, () => go(`/w/${w.id}`), <ChevronsUpDown key="i" size={15} />]),
+    ...(projects.data ?? []).map((p): Cmd => [
       `Open project ${p.name}`,
       () => go(`${base}/p/${p.id}`),
+      <Dot key="i" color={p.color} />,
     ]),
   ];
   const matching = commands
@@ -552,10 +617,12 @@ function Palette({ ws, onClose }: { ws: string; onClose: () => void }) {
               )}
               {matching.length > 0 && (
                 <Command.Group heading="Commands" className={heading}>
-                  {matching.map(([label, run]) => (
+                  {matching.map(([label, run, icon]) => (
                     <Command.Item key={label} value={label} onSelect={run} className={item}>
-                      <span className="row">
-                        {label.startsWith("Create") && <Plus size={14} />}
+                      <span className="row gap-2.5">
+                        <span className="flex w-4 justify-center text-faint" aria-hidden>
+                          {icon}
+                        </span>
                         {label}
                       </span>
                     </Command.Item>
@@ -563,6 +630,11 @@ function Palette({ ws, onClose }: { ws: string; onClose: () => void }) {
                 </Command.Group>
               )}
             </Command.List>
+            <p className="flex gap-4 border-t border-line px-4 py-2 text-xs text-faint max-sm:hidden" aria-hidden>
+              <span>↑ ↓ to move</span>
+              <span>Enter to open</span>
+              <span>Esc to close</span>
+            </p>
           </Command>
         </D.Dialog.Content>
       </D.Dialog.Portal>

@@ -99,21 +99,22 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
   const logged = task.timeEntries.reduce((s, e) => s + e.minutes, 0);
 
   const prop = (label: string, node: React.ReactNode) => (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2">
-      <span className="text-xs text-muted">{label}</span>
+    <div className="grid min-h-8 min-w-0 grid-cols-[84px_minmax(0,1fr)] items-center gap-2 max-sm:grid-cols-1 max-sm:content-start max-sm:gap-0">
+      <span className="truncate text-xs text-muted max-sm:px-2.5">{label}</span>
       {node}
     </div>
   );
   const section = "border-t border-line pt-4";
-  const heading = "mb-2 text-[13px] font-semibold";
+  const heading = "section-title mb-2";
 
   return (
-    <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[1fr_260px]">
-      <div className="min-w-0 space-y-4">
+    // Title, then properties, then the rest. Wide screens move the properties to the side.
+    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-x-6 gap-y-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr]">
+      <div className="min-w-0 space-y-3">
         <textarea
           aria-label="Title"
-          className="w-full resize-none rounded-md bg-transparent text-xl leading-snug font-semibold tracking-tight outline-offset-4"
-          rows={2}
+          className="autosize block w-full resize-none rounded-md bg-transparent text-xl leading-snug font-semibold tracking-tight outline-offset-4"
+          rows={Math.max(1, Math.ceil((title ?? task.title).length / 50))}
           readOnly={!edit}
           value={title ?? task.title}
           onChange={(e) => setTitle(e.target.value)}
@@ -128,6 +129,9 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
             Blocked: finish the tasks below first.
           </p>
         )}
+      </div>
+
+      <div className="min-w-0 space-y-4 max-lg:order-last lg:col-start-1">
         <MarkdownField
           value={task.description}
           readOnly={!edit}
@@ -144,8 +148,16 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
               </span>
             )}
           </h3>
+          {task.checklist.length > 0 && (
+            <div className="mb-2 h-1 overflow-hidden rounded-full bg-sunken" aria-hidden>
+              <div
+                className="h-full bg-ok transition-[width]"
+                style={{ width: `${(task.checklistDone / task.checklist.length) * 100}%` }}
+              />
+            </div>
+          )}
           {task.checklist.map((item) => (
-            <div key={item.id} className="group row py-0.5">
+            <div key={item.id} className="group row min-h-7 rounded-md px-1 hover:bg-sunken/70 pointer-coarse:min-h-10">
               <input
                 type="checkbox"
                 checked={item.done}
@@ -159,7 +171,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
               {edit && (
                 <button
                   aria-label={`Remove ${item.text}`}
-                  className="text-faint opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  className="text-faint opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100"
                   onClick={() => call.mutate({ path: `/checklist/${item.id}`, method: "DELETE" })}
                 >
                   <X size={13} />
@@ -180,7 +192,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
                 onChange={(e) => setCheckText(e.target.value)}
                 placeholder="Add an item and press Enter"
                 aria-label="New checklist item"
-                className="mt-1"
+                className="quiet mt-1"
               />
             </form>
           )}
@@ -211,7 +223,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
                 onChange={(e) => setSubtask(e.target.value)}
                 placeholder="Add a subtask and press Enter"
                 aria-label="New subtask"
-                className="mt-1"
+                className="quiet mt-1"
               />
             </form>
           )}
@@ -239,10 +251,11 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
             </div>
           ))}
           {edit && (
-            <div className="mt-1 flex gap-2">
+            <div className="quiet mt-1 flex flex-wrap gap-1 text-muted">
               {(["BLOCKED_BY", "BLOCKS", "RELATES"] as const).map((type) => (
                 <Select
                   key={type}
+                  className="w-auto! max-w-48 text-muted"
                   value=""
                   aria-label={`Add ${type.toLowerCase().replace("_", " ")} link`}
                   onChange={(e) =>
@@ -357,7 +370,10 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
         </details>
       </div>
 
-      <aside className="space-y-2.5 lg:border-l lg:border-line lg:pl-4" aria-label="Properties">
+      <aside
+        className="quiet space-y-1 self-start max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-2 max-sm:gap-y-1 max-sm:space-y-0 max-lg:border-y max-lg:border-line max-lg:py-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-line lg:pl-4"
+        aria-label="Properties"
+      >
         {prop(
           "Status",
           <Select
@@ -406,7 +422,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
         )}
         {edit && (
           <form
-            className="pl-24"
+            className="pl-[92px] max-sm:self-end max-sm:pl-0"
             onSubmit={(e) => {
               e.preventDefault();
               if (!labelName.trim()) return;
@@ -420,7 +436,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
             <Input
               value={labelName}
               onChange={(e) => setLabelName(e.target.value)}
-              placeholder="New label"
+              placeholder="+ New label"
               aria-label="Create label"
             />
           </form>
@@ -468,7 +484,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
             defaultValue={task.estimateHours ?? ""}
             disabled={!edit}
             aria-label="Estimate in hours"
-            placeholder="Hours"
+            placeholder="No estimate"
             onBlur={(e) =>
               number(e.target.value) !== task.estimateHours && set({ estimateHours: number(e.target.value) })
             }
@@ -484,6 +500,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
             defaultValue={task.storyPoints ?? ""}
             disabled={!edit}
             aria-label="Story points"
+            placeholder="None"
             onBlur={(e) =>
               number(e.target.value) !== task.storyPoints &&
               set({ storyPoints: number(e.target.value) === null ? null : Math.round(number(e.target.value)!) })
@@ -543,7 +560,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
           </Select>,
         )}
 
-        <div className={section}>
+        <div className={`${section} mt-3 max-sm:col-span-2`}>
           <div className="row justify-between">
             <span className="text-xs text-muted">
               Time logged{" "}
@@ -605,12 +622,16 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
           </ul>
         </div>
 
-        <div className={`${section} flex flex-wrap gap-2`}>
-          <Button onClick={() => call.mutate({ path: "/follow", method: "PUT", body: { following: !task.following } })}>
+        <div className={`${section} mt-3 flex flex-wrap gap-1 max-sm:col-span-2`}>
+          <Button
+            variant="ghost"
+            onClick={() => call.mutate({ path: "/follow", method: "PUT", body: { following: !task.following } })}
+          >
             {task.following ? "Unfollow" : "Follow"}
           </Button>
           {edit && (
             <Button
+              variant="ghost"
               onClick={() => call.mutate({ path: "/duplicate" }, { onSuccess: () => toast.success("Task duplicated") })}
             >
               Duplicate
@@ -618,7 +639,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
           )}
           {edit && projects.length > 1 && (
             <Menu
-              trigger={<Button>Move to…</Button>}
+              trigger={<Button variant="ghost">Move to…</Button>}
               items={projects
                 .filter((p) => p.id !== task.projectId && !p.archived)
                 .map((p) => ({
@@ -629,6 +650,7 @@ export function TaskBody({ task, onClose }: { task: TaskDetail; onClose: () => v
           )}
           {edit && (
             <ConfirmButton
+              variant="quiet-danger"
               label="Delete task?"
               onConfirm={() =>
                 call.mutate(
