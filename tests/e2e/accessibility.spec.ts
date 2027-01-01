@@ -39,7 +39,7 @@ for (const scheme of ["light", "dark"] as const) {
     const p = `/w/${ws}/p/${project}`;
 
     const anonymous = await (await browser.newContext({ colorScheme: scheme })).newPage();
-    for (const path of ["/", "/login", "/register", "/forgot-password", "/documentation"]) {
+    for (const path of ["/", "/login", "/register", "/forgot-password", "/documentation", "/privacy"]) {
       await anonymous.goto(path);
       await scan(anonymous, path);
     }

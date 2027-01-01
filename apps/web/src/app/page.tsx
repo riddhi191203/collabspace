@@ -371,6 +371,7 @@ export default function Landing() {
           <span className="flex-1">A portfolio software project.</span>
           <Link href="/documentation">Documentation</Link>
           <a href="#security">Security</a>
+          <Link href="/privacy">Privacy</Link>
           <Link href="/login">Log in</Link>
         </div>
       </footer>
