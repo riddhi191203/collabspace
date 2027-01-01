@@ -35,6 +35,8 @@ const schema = z
     SUPABASE_URL: z.string().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
     SUPABASE_BUCKET: z.string().default("collabspace"),
+    GITHUB_CLIENT_ID: z.string().optional(), // with the secret, enables "Continue with GitHub"
+    GITHUB_CLIENT_SECRET: z.string().optional(),
     AUTO_VERIFY_EMAIL: bool,
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
     LOG_LEVEL: z.string().default("info"),

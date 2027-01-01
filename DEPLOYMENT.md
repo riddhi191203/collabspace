@@ -68,7 +68,17 @@ Root directory `apps/web`, framework Next.js. Set these **before building**, bec
 
 Then set `APP_URL` on the API to the final web URL and redeploy it.
 
-## 6. Check
+## 6. GitHub sign-in (optional)
+
+1. Apply the schema (step 1) so the `OAuthAccount` table exists.
+2. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**. Homepage URL: the web URL.
+   Authorization callback URL: `<web URL>/api/v1/auth/github/callback` (the web URL, not the API's).
+3. Generate a client secret, set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` on the API, and redeploy it.
+
+The button appears only when both are set. An OAuth app has one callback URL, so use a second app for local
+development (`http://localhost:3000/api/v1/auth/github/callback`).
+
+## 7. Check
 
 Register, confirm the email, create a project, open it in two browsers and move a card. Upload a file.
 

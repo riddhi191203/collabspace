@@ -14,6 +14,9 @@ Workspace routes are prefixed `/w/:workspaceId`.
 
 | Method | Path                                                                |
 | ------ | ------------------------------------------------------------------- |
+| GET    | `/auth/providers`                                                   |
+| GET    | `/auth/github`                                                      |
+| GET    | `/auth/github/callback`                                             |
 | POST   | `/auth/register`                                                    |
 | POST   | `/auth/verify-email`                                                |
 | POST   | `/auth/resend-verification`                                         |

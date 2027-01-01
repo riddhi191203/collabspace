@@ -57,7 +57,7 @@ Recharts, Tiptap, Yjs, Dexie; Express 5, Prisma 7, PostgreSQL, Socket.IO, Hocusp
 
 ## Limitations
 
-Single API instance; no OAuth, custom fields or web push; offline covers tasks only; not
+Single API instance; GitHub is the only external sign-in; no custom fields or web push; offline covers tasks only; not
 load-tested and not formally audited. See [ROADMAP.md](ROADMAP.md).
 
 ## Talking points for interviews

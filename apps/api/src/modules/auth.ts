@@ -9,7 +9,6 @@ import {
   updateProfileSchema,
 } from "@collabspace/shared";
 import { Router, type Request } from "express";
-import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { audit } from "../lib/access";
 import { clearSessionCookie, loadSession, requireAuth, SESSION_COOKIE, startSession } from "../lib/auth";
 import { db } from "../lib/core";
@@ -18,27 +17,9 @@ import { env } from "../lib/env";
 import { AppError, badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { body, ok, param } from "../lib/http";
 import { sendMail } from "../lib/mailer";
+import { limiter } from "../lib/rate-limit";
+import { githubLoginRouter } from "./github-login";
 
-/**
- * Behind a hosting proxy many visitors can share one address, so the strict limit is per address
- * and account; a looser per-address ceiling still slows someone trying many accounts.
- */
-const limiter = (limit: number, byAccount = true) =>
-  rateLimit({
-    windowMs: 15 * 60_000,
-    limit,
-    keyGenerator: (req) => {
-      const address = ipKeyGenerator(req.ip ?? "unknown");
-      const email = (req.body as { email?: unknown } | undefined)?.email;
-      return byAccount && typeof email === "string" ? `${address}|${email.trim().toLowerCase()}` : address;
-    },
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    skip: () => env.NODE_ENV === "test" && !process.env.TEST_RATE_LIMIT,
-    handler: () => {
-      throw new AppError(429, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.");
-    },
-  });
 const loginLimit = [limiter(100, false), limiter(10)] as const;
 const mailLimit = [limiter(30, false), limiter(6)] as const;
 
@@ -80,6 +61,7 @@ const notDemo = (req: Request) => {
 };
 
 export const authRouter = Router();
+authRouter.use(githubLoginRouter);
 
 authRouter.post("/register", ...mailLimit, async (req, res) => {
   const input = body(req, registerSchema);

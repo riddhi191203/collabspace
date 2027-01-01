@@ -14,7 +14,7 @@ again before `pnpm start`.
 
 ## Last local run (1 January 2027, Windows 11, Node 24)
 
-- Unit and integration: 46 of 46 passed.
+- Unit and integration: 55 of 55 passed.
 - End to end (Chromium): 7 of 7 passed.
 - Typecheck, lint and format check: clean. `pnpm audit`: no known vulnerabilities.
 

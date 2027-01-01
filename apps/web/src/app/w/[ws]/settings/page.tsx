@@ -306,6 +306,13 @@ function AccountSettings() {
         }}
       >
         <h2 className="font-semibold">Password</h2>
+        <p className="text-xs text-muted">
+          Joined with GitHub and never chose a password?{" "}
+          <a className="text-accent underline" href="/forgot-password">
+            Email yourself a link to set one
+          </a>
+          .
+        </p>
         <Field label="Current password">
           <Input type="password" name="current" autoComplete="current-password" required className="max-w-64" />
         </Field>

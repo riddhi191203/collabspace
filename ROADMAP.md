@@ -10,7 +10,7 @@ roadmaps; demo data.
 
 ## Not built
 
-- OAuth sign-in (GitHub, Google)
+- Google sign-in; unlinking GitHub from an account
 - Custom task fields
 - User-saved project templates (three built-in ones exist)
 - Grouped notifications beyond by day, and web push while the app is closed
@@ -23,4 +23,4 @@ roadmaps; demo data.
 2. Accessibility audit and cross-browser pass.
 3. Measure and record performance.
 4. Nonce-based CSP.
-5. OAuth, then custom fields.
+5. Custom fields.

@@ -65,7 +65,20 @@ model User {
 
   sessions    Session[]
   tokens      AuthToken[]
-  memberships Membership[]
+  memberships   Membership[]
+  oauthAccounts OAuthAccount[]
+}
+
+model OAuthAccount {
+  id             String   @id @default(cuid())
+  provider       String
+  providerUserId String
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
 }
 
 model Session {
