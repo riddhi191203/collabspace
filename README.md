@@ -64,3 +64,7 @@ load-tested and not formally audited. See [ROADMAP.md](ROADMAP.md).
 - **A bug found by testing:** changes made between page load and socket join were lost; the first join now
   refetches.
 - **Trade-off:** one process keeps it simple and free, at the cost of horizontal scaling.
+
+## License
+
+[MIT](LICENSE)
